@@ -82,7 +82,7 @@
 
 | Item | Waiting on |
 |---|---|
-| One step per pause (model writes straight from the frames) or two steps (describe first, then write) | The one-step (C) re-run. If it's a tie, pick one step: simpler, and the main project's best model also worked that way. |
+| ~~One step or two steps~~ | **Decided 2026-11-26: one step.** C had the best wording, was fastest and used about half the output tokens (table below). |
 | Dialogue language; narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | The funders (see [`../contracts/README.md`](../contracts/README.md)) |
 | NBTC guideline document | Ahmad. Until then the NBTC rules are a placeholder. |
 | WWH scheduler: decided, copy the file only (done in the avdesc fork; goes into `dscribe_ad` unchanged) | Done |
@@ -95,9 +95,14 @@
 | | A: two models | B: one model, two steps | C: one model, one step |
 |---|---|---|---|
 | Model loads into the GPU | ~38 (swapping) | 1 | 1 |
-| Oracle ROUGE-L / CIDEr | 0.059 / 0.053 | 0.082 / 0.065 | re-running |
-| Free-running timing F1@0.3 / CIDEr | 0.284 / 0.088 | 0.352 / 0.102 | re-running |
-| Seconds per video-minute (oracle / free-running) | 114 / 101 | ~99 / 94 | re-running |
+| Clips completed | 10/10 | 10/10 | 10/10 (15 pauses per call) |
+| Oracle ROUGE-L / CIDEr | 0.059 / 0.053 | 0.082 / 0.065 | **0.142 / 0.102** |
+| Free-running timing F1@0.3 / CIDEr | 0.284 / 0.088 | **0.352** / 0.102 | 0.336 / **0.124** |
+| Free-running ROUGE-L / gap F1 | 0.084 / **0.699** | 0.088 / 0.693 | **0.130** / 0.653 |
+| Seconds per video-minute (oracle / free-running) | 114 / 101 | ~99 / 94 | **81 / 85** |
+| Output tokens per video-minute (free-running) | 2,735 | — | **1,776** |
 
-With 10 clips the run-to-run noise is large, so B vs A counts as a tie in favour of the simpler one-model setup.
+With 10 clips the run-to-run noise is large. Even so, C (one model, one step) had the best wording in both modes,
+was the fastest and wrote the fewest output tokens (cheaper on OpenRouter), with timing F1 close to B. Its gap F1
+is a little lower. The test used Qwen3-VL-32B, not Qwen3.8-27B, so it supports the design, not the model choice.
 These are the fork's own metrics, not the official REFRAMED scorer.
