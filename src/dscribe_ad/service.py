@@ -133,7 +133,7 @@ def llm_clients(s: Settings, client: Optional[httpx.Client] = None) -> tuple[LLM
     """The vision model client and the text client for Thai fixes (the same one unless text_model is set)."""
     extra = tuple(json.loads(s.llm_extra).items()) if s.llm_extra.strip() else ()
     cfg = LLMConfig(s.llm_endpoint, s.llm_api_key, s.vlm_model, s.llm_timeout_sec, s.llm_retries, s.max_tokens,
-                    s.temperature, s.top_p, s.top_k, s.presence_penalty, extra)
+                    s.temperature, s.top_p, s.top_k, s.presence_penalty, extra, s.thinking)
     vlm = LLMClient(cfg, client)
     if not s.text_model or s.text_model == s.vlm_model:
         return vlm, vlm
@@ -221,7 +221,7 @@ def build_result(p: Plan, w: WriteResult, sched: ScheduleResult, s: Settings, la
                   engine_version="vachanatts 0.0.7" if is_vachana else None, voice=voice.name,
                   noise_scale=s.noise_scale, noise_w_scale=s.noise_w_scale, max_speed=s.max_speed)
     meta = {
-        "model": s.vlm_model, "rules": RULES_VERSION, "prompt_version": PROMPT_VERSION,
+        "model": s.vlm_model, "thinking": s.thinking, "rules": RULES_VERSION, "prompt_version": PROMPT_VERSION,
         "thai_check": w.thai_check, "nbtc_flags": w.nbtc, "tts_fit": sched.fit,
         "lines": {"candidates": len(w.candidates), "not_chosen": len(sched.not_chosen),
                   "density_dropped": len(sched.density_dropped), "repeat_dropped": len(sched.repeat_dropped),

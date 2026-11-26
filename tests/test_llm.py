@@ -156,3 +156,22 @@ def test_key_check_logs_credit_and_stops_on_a_bad_or_empty_key(caplog):
     with pytest.raises(LLMError, match="no credit"):
         _client(OR, FakeLLM([], key=(200, {"data": {"usage": 30, "limit": 30, "limit_remaining": 0}}))).check_key()
     assert _client(VLLM, FakeLLM([])).check_key() is None                       # not OpenRouter: nothing to check
+
+
+@pytest.mark.parametrize("thinking, reasoning", [("off", {"enabled": False}), ("low", {"effort": "low"}),
+                                                 ("on", {"enabled": True})])
+def test_thinking_setting_on_openrouter(thinking, reasoning):
+    # Gemini 3.8 Flash answers HTTP 400 "Reasoning is mandatory" when thinking is off (Replicate, 2026-11-26)
+    fake = FakeLLM([completion({"ok": True})])
+    cfg = LLMConfig("https://openrouter.ai/api/v1", KEY, "google/gemini-3.8-flash", retries=0, thinking=thinking)
+    _client(cfg, fake).chat_json("sys", "hi", None, SCHEMA)
+    body = fake.requests[0]
+    assert body["reasoning"] == reasoning
+    assert body["max_tokens"] == (6000 if thinking == "off" else 16000)        # thinking tokens count too
+
+
+def test_thinking_on_vllm_uses_the_chat_template_switch():
+    fake = FakeLLM([completion({"ok": True})])
+    cfg = LLMConfig("http://gpu-box:8000/v1", "", "Qwen/Qwen3.8-27B", retries=0, thinking="on")
+    _client(cfg, fake).chat_json("sys", "hi", None, SCHEMA)
+    assert fake.requests[0]["chat_template_kwargs"] == {"enable_thinking": True}

@@ -54,11 +54,14 @@ class Predictor(BasePredictor):
             description="Vision-language model on OpenRouter. qwen3.8-27b is the default; see docs/REPLICATE.md."),
         custom_model: str = Input(
             default="", description="Optional: any other OpenRouter model id; used instead of the dropdown when set."),
+        thinking: str = Input(
+            default="off", choices=["off", "low", "on"],
+            description="Model thinking before answering: off is fastest and cheapest; some models need low or on."),
         dry_run: bool = Input(
             default=False,
             description="Only check the inputs (stages 1-5) and return plan.json; no model calls, no cost."),
     ) -> Path:
         key = openrouter_api_key.get_secret_value() if openrouter_api_key is not None else ""
         out = run_prediction(video_url, asr_url, tempfile.mkdtemp(prefix="dscribe-"), languages, density, voice,
-                             key, model, dry_run, custom_model=custom_model)
+                             key, model, dry_run, custom_model=custom_model, thinking=thinking)
         return Path(out)

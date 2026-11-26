@@ -28,6 +28,8 @@ from typing import Callable, Optional, Union
 import httpx
 
 RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+THINKING = ("off", "low", "on")
+REASONING = {"off": {"enabled": False}, "low": {"effort": "low"}, "on": {"enabled": True}}    # OpenRouter's switch
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
@@ -73,6 +75,7 @@ class LLMConfig:
     top_k: int = 20
     presence_penalty: float = 0.0
     extra: tuple = ()          # extra request-body fields as (key, value) pairs, e.g. (("reasoning_effort", "none"),)
+    thinking: str = "off"      # off | low | on: some models (e.g. Gemini 3.8 Flash) refuse to run with thinking off
 
     def __repr__(self) -> str:  # never show the key
         return f"LLMConfig(endpoint={self.endpoint!r}, model={self.model!r})"
@@ -109,18 +112,21 @@ class LLMClient:
 
     def body(self, messages: list[dict], schema: Optional[dict], name: str) -> dict:
         c = self.cfg
-        b: dict = {"model": c.model, "messages": messages, "max_tokens": c.max_tokens, "temperature": c.temperature,
+        thinking = c.thinking if c.thinking in THINKING else "off"
+        # thinking tokens count against max_tokens, so allow more when the model may think
+        max_tokens = c.max_tokens if thinking == "off" else max(c.max_tokens, 16000)
+        b: dict = {"model": c.model, "messages": messages, "max_tokens": max_tokens, "temperature": c.temperature,
                    "top_p": c.top_p, "top_k": c.top_k, "presence_penalty": c.presence_penalty}
         if schema is not None:
             b["response_format"] = {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}
         if c.is_openrouter:
             # OpenRouter's own switch for thinking; providers that ignore the JSON schema are covered by the
             # JSON check and repair round below, so we do not restrict routing to providers with every parameter
-            b["reasoning"] = {"enabled": False}
+            b["reasoning"] = REASONING[thinking]
             b["provider"] = {"data_collection": "deny", "sort": "throughput"}
             b["usage"] = {"include": True}
         else:
-            b["chat_template_kwargs"] = {"enable_thinking": False}     # vLLM / SGLang
+            b["chat_template_kwargs"] = {"enable_thinking": thinking != "off"}     # vLLM / SGLang
         b.update(dict(c.extra))                                         # e.g. Ollama: reasoning_effort "none"
         return b
 
@@ -146,7 +152,7 @@ class LLMClient:
         for attempt in range(self.cfg.retries + 1):
             if attempt:
                 self._sleep(min(2 ** attempt, 30))
-            limit = self.cfg.timeout
+            limit = self.cfg.timeout if self.cfg.thinking == "off" else max(self.cfg.timeout, 240.0)
             if self.deadline is not None:
                 left = self.deadline - self.clock()
                 if left < 5:

@@ -20,7 +20,7 @@ import httpx
 from .config import Settings
 from .contracts import ContractError
 from .fetch import FetchError, redact
-from .llm import LLMError
+from .llm import THINKING, LLMError
 from .service import describe, plan, write_plan
 from .tts import Voice, VoiceError
 
@@ -69,23 +69,26 @@ class PredictionError(RuntimeError):
 def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "th,en",
                    density: str = "standard", voice: str = "th_f_1", api_key: str = "",
                    model: str = DEFAULT_MODEL, dry_run: bool = False, client: Optional[httpx.Client] = None,
-                   tts: Optional[Voice] = None, custom_model: str = "") -> Path:
+                   tts: Optional[Voice] = None, custom_model: str = "", thinking: str = "off") -> Path:
     if languages not in LANGUAGES:
         raise PredictionError(f"languages must be one of {LANGUAGES}")
     if density not in DENSITIES:
         raise PredictionError(f"density must be one of {DENSITIES}")
     if voice not in VOICES:
         raise PredictionError(f"voice must be one of {VOICES}")
+    if thinking not in THINKING:
+        raise PredictionError(f"thinking must be one of {list(THINKING)}")
     custom_model = (custom_model or "").strip()
     if custom_model and not re.fullmatch(r"[\w.\-]+/[\w.:\-]+", custom_model):
         raise PredictionError("custom_model must be an OpenRouter model id such as provider/model-name")
     model = custom_model or model or DEFAULT_MODEL
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    s = Settings.from_env(languages=languages, density=density, voice=voice, vlm_model=model,
+    s = Settings.from_env(languages=languages, density=density, voice=voice, vlm_model=model, thinking=thinking,
                           llm_api_key=api_key or "", voice_dir=os.environ.get("AD_VOICE_DIR", VOICE_DIR))
-    log.info("start: video %s, transcript %s, languages %s, density %s, voice %s, model %s%s", redact(video_url),
-             redact(asr_url), languages, density, voice, s.vlm_model, ", dry run" if dry_run else "")
+    log.info("start: video %s, transcript %s, languages %s, density %s, voice %s, model %s, thinking %s%s",
+             redact(video_url), redact(asr_url), languages, density, voice, s.vlm_model, s.thinking,
+             ", dry run" if dry_run else "")
     try:
         if dry_run:
             p = plan(video_url, asr_url, out_dir / "work", s, client)

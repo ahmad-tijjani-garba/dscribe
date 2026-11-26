@@ -55,6 +55,18 @@ def test_custom_model_overrides_the_dropdown(clip, tmp_path):
         run_prediction(str(video), str(asr), tmp_path / "o2", api_key=KEY, custom_model="not a model id")
 
 
+def test_thinking_is_passed_through_and_recorded(clip, tmp_path):
+    video, asr = clip
+    fake = FakeLLM([_answer])
+    out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice(),
+                         custom_model="google/gemini-3.8-flash", thinking="low")
+    assert fake.requests[0]["reasoning"] == {"effort": "low"}
+    meta = parse_ad(out.read_bytes()).meta
+    assert meta["thinking"] == "low" and meta["model"] == "google/gemini-3.8-flash"
+    with pytest.raises(PredictionError, match="thinking"):
+        run_prediction(str(video), str(asr), tmp_path / "o2", api_key=KEY, thinking="max")
+
+
 def test_missing_key(clip, tmp_path):
     video, asr = clip
     with pytest.raises(PredictionError, match="openrouter_api_key is required"):
@@ -148,6 +160,8 @@ def test_cog_inputs_are_literals_matching_the_service():
     assert inputs["voice"]["choices"] == VOICES and inputs["model"]["default"] == DEFAULT_MODEL
     assert inputs["model"]["choices"] == MODELS and DEFAULT_MODEL == MODELS[0]
     assert inputs["custom_model"]["default"] == ""
+    from dscribe_ad.llm import THINKING
+    assert inputs["thinking"]["choices"] == list(THINKING) and inputs["thinking"]["default"] == "off"
 
 
 @pytest.mark.skipif(importlib.util.find_spec("cog") is None, reason="cog not installed")

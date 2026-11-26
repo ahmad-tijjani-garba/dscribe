@@ -52,6 +52,8 @@ class Settings:
     top_p: float = 0.8
     top_k: int = 20
     presence_penalty: float = 0.0
+    thinking: str = "off"                                   # off | low | on. Off is fastest and cheapest; models
+                                                            # that require thinking (Gemini 3.8 Flash) need low or on
     llm_extra: str = ""                                     # JSON object added to every request, e.g. for Ollama
                                                             # '{"reasoning_effort": "none"}' (turns thinking off)
     # writing (stages 6-7)
