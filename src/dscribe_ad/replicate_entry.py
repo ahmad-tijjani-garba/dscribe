@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Optional
@@ -27,6 +28,20 @@ LANGUAGES = ["th,en", "th", "en"]
 DENSITIES = ["sparse", "standard", "dense"]
 VOICES = ["th_f_1", "th_f_2", "th_m_1", "th_m_2"]
 DEFAULT_MODEL = "qwen/qwen3.8-27b"
+# the model dropdown on Replicate (vision models on OpenRouter, docs/decisions/data snapshot 2026-11-26);
+# `custom_model` takes any other OpenRouter id
+MODELS = [
+    "qwen/qwen3.8-27b",                    # default (decision 0001): fast and cheap; weak Thai spelling seen
+    "qwen/qwen3.5-122b-a10b",              # larger Qwen
+    "qwen/qwen3-vl-235b-a22b-instruct",    # largest Qwen vision model; slower
+    "qwen/qwen3.6-35b-a3b",
+    "qwen/qwen3.6-27b",
+    "qwen/qwen3.5-397b-a17b",
+    "qwen/qwen3.8-flash",                  # closed (Alibaba only)
+    "qwen/qwen3.7-plus",                   # closed (Alibaba only)
+    "google/gemma-4-31b-it",               # not Qwen
+    "nvidia/nemotron-3.5-super-vl",        # not Qwen; fastest
+]
 VOICE_DIR = os.environ.get("AD_VOICE_DIR", "/opt/vachana")
 log = logging.getLogger("dscribe_ad")
 
@@ -54,16 +69,20 @@ class PredictionError(RuntimeError):
 def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "th,en",
                    density: str = "standard", voice: str = "th_f_1", api_key: str = "",
                    model: str = DEFAULT_MODEL, dry_run: bool = False, client: Optional[httpx.Client] = None,
-                   tts: Optional[Voice] = None) -> Path:
+                   tts: Optional[Voice] = None, custom_model: str = "") -> Path:
     if languages not in LANGUAGES:
         raise PredictionError(f"languages must be one of {LANGUAGES}")
     if density not in DENSITIES:
         raise PredictionError(f"density must be one of {DENSITIES}")
     if voice not in VOICES:
         raise PredictionError(f"voice must be one of {VOICES}")
+    custom_model = (custom_model or "").strip()
+    if custom_model and not re.fullmatch(r"[\w.\-]+/[\w.:\-]+", custom_model):
+        raise PredictionError("custom_model must be an OpenRouter model id such as provider/model-name")
+    model = custom_model or model or DEFAULT_MODEL
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    s = Settings.from_env(languages=languages, density=density, voice=voice, vlm_model=model or DEFAULT_MODEL,
+    s = Settings.from_env(languages=languages, density=density, voice=voice, vlm_model=model,
                           llm_api_key=api_key or "", voice_dir=os.environ.get("AD_VOICE_DIR", VOICE_DIR))
     log.info("start: video %s, transcript %s, languages %s, density %s, voice %s, model %s%s", redact(video_url),
              redact(asr_url), languages, density, voice, s.vlm_model, ", dry run" if dry_run else "")

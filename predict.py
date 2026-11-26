@@ -46,12 +46,19 @@ class Predictor(BasePredictor):
         voice: str = Input(
             default="th_f_1", choices=["th_f_1", "th_f_2", "th_m_1", "th_m_2"],
             description="Voice the timing is measured with; the downstream TTS uses it too (NBTC 4.1: other gender)."),
-        model: str = Input(default="qwen/qwen3.8-27b", description="OpenRouter vision-language model id."),
+        model: str = Input(
+            default="qwen/qwen3.8-27b",
+            choices=["qwen/qwen3.8-27b", "qwen/qwen3.5-122b-a10b", "qwen/qwen3-vl-235b-a22b-instruct",
+                     "qwen/qwen3.6-35b-a3b", "qwen/qwen3.6-27b", "qwen/qwen3.5-397b-a17b", "qwen/qwen3.8-flash",
+                     "qwen/qwen3.7-plus", "google/gemma-4-31b-it", "nvidia/nemotron-3.5-super-vl"],
+            description="Vision-language model on OpenRouter. qwen3.8-27b is the default; see docs/REPLICATE.md."),
+        custom_model: str = Input(
+            default="", description="Optional: any other OpenRouter model id; used instead of the dropdown when set."),
         dry_run: bool = Input(
             default=False,
             description="Only check the inputs (stages 1-5) and return plan.json; no model calls, no cost."),
     ) -> Path:
         key = openrouter_api_key.get_secret_value() if openrouter_api_key is not None else ""
         out = run_prediction(video_url, asr_url, tempfile.mkdtemp(prefix="dscribe-"), languages, density, voice,
-                             key, model, dry_run)
+                             key, model, dry_run, custom_model=custom_model)
         return Path(out)

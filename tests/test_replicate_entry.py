@@ -44,6 +44,17 @@ def test_model_choice_is_passed_through(clip, tmp_path):
     assert parse_ad(out.read_bytes()).meta["model"] == "qwen/qwen3.5-122b-a10b"
 
 
+def test_custom_model_overrides_the_dropdown(clip, tmp_path):
+    video, asr = clip
+    fake = FakeLLM([_answer])
+    out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, model="qwen/qwen3.8-27b",
+                         client=fake.client(), tts=FakeVoice(), custom_model="  example-org/vision-model-1 ")
+    assert fake.requests[0]["model"] == "example-org/vision-model-1"
+    assert parse_ad(out.read_bytes()).meta["model"] == "example-org/vision-model-1"
+    with pytest.raises(PredictionError, match="custom_model"):
+        run_prediction(str(video), str(asr), tmp_path / "o2", api_key=KEY, custom_model="not a model id")
+
+
 def test_missing_key(clip, tmp_path):
     video, asr = clip
     with pytest.raises(PredictionError, match="openrouter_api_key is required"):
@@ -125,7 +136,7 @@ def test_cog_inputs_are_literals_matching_the_service():
     (a name such as LANGUAGES fails the build with 'cannot be statically resolved')."""
     import ast
 
-    from dscribe_ad.replicate_entry import DEFAULT_MODEL, DENSITIES, LANGUAGES, VOICES
+    from dscribe_ad.replicate_entry import DEFAULT_MODEL, DENSITIES, LANGUAGES, MODELS, VOICES
 
     tree = ast.parse((ROOT / "predict.py").read_text(encoding="utf-8"))
     fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "predict")
@@ -135,6 +146,8 @@ def test_cog_inputs_are_literals_matching_the_service():
         inputs[arg.arg] = {k.arg: ast.literal_eval(k.value) for k in d.keywords}   # raises if not a literal
     assert inputs["languages"]["choices"] == LANGUAGES and inputs["density"]["choices"] == DENSITIES
     assert inputs["voice"]["choices"] == VOICES and inputs["model"]["default"] == DEFAULT_MODEL
+    assert inputs["model"]["choices"] == MODELS and DEFAULT_MODEL == MODELS[0]
+    assert inputs["custom_model"]["default"] == ""
 
 
 @pytest.mark.skipif(importlib.util.find_spec("cog") is None, reason="cog not installed")

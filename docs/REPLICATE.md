@@ -23,7 +23,8 @@ The OpenRouter key is **not** a build secret. It is given on each prediction as 
 | `languages` | `th,en` | `th,en`, `th` or `en`; the first fills `text` |
 | `density` | `standard` | `sparse` / `standard` / `dense` |
 | `voice` | `th_f_1` | VachanaTTS voice used to measure the timing (`th_f_1`, `th_f_2`, `th_m_1`, `th_m_2`). The downstream TTS should use the same voice. NBTC 4.1: prefer the other gender from the programme's main voice. |
-| `model` | `qwen/qwen3.8-27b` | Any OpenRouter vision-language model id |
+| `model` | `qwen/qwen3.8-27b` | Dropdown of vision-language models on OpenRouter (see **Models** below) |
+| `custom_model` | empty | Any other OpenRouter model id (`provider/model-name`); used instead of the dropdown when set |
 | `dry_run` | `false` | Stages 1–5 only (download, shots, pauses, frame grids). Returns `plan.json`; no model calls, no cost. |
 
 **Output:** a JSON file, `ad.json` (`dscribe.ad/v1`; see [contracts/README.md](contracts/README.md)), or
@@ -47,6 +48,21 @@ out = replicate.run("<your-username>/dscribe", input={
 })
 print(out)                            # link to ad.json
 ```
+
+## Models
+Prices and speeds from the OpenRouter snapshot of 2026-11-26 (`docs/decisions/data/`). A 1-minute clip costs
+well under one US cent with any of them.
+
+| Model | Notes |
+|---|---|
+| `qwen/qwen3.8-27b` | Default ([decision 0001](decisions/0001-ad-model-qwen3.8-27b.md)). Fast and cheap; Thai spelling mistakes seen on Replicate. |
+| `qwen/qwen3.5-122b-a10b` | Larger Qwen (122B, 10B active), 61–69 tokens/s |
+| `qwen/qwen3-vl-235b-a22b-instruct` | Largest Qwen vision model; slower (8–39 tokens/s) |
+| `qwen/qwen3.6-35b-a3b`, `qwen/qwen3.6-27b`, `qwen/qwen3.5-397b-a17b` | Other open Qwen models |
+| `qwen/qwen3.8-flash`, `qwen/qwen3.7-plus` | Closed, served by Alibaba only. The service asks for providers that do not keep data; if none qualifies, the run stops with a clear error. |
+| `google/gemma-4-31b-it`, `nvidia/nemotron-3.5-super-vl` | Not Qwen (decision 0001 asked for Qwen); Nemotron is the fastest |
+
+The log and `meta.model` show which model wrote the lines, so runs with different models can be compared.
 
 ## Errors
 Clear messages, never containing the key or a link's signature:
