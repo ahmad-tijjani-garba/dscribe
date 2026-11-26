@@ -174,13 +174,15 @@ def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s:
     w = write_lines(p, s, client)                                                     # 6-7
     t0 = time.perf_counter()
     if primary == "th":
-        voice = voice or VachanaVoice(s.voice_dir, s.voice, s.noise_scale, s.noise_w_scale)
+        voice = voice or VachanaVoice(s.voice_dir, s.voice, s.noise_scale, s.noise_w_scale, s.tts_threads)
     else:
         voice = voice or WordRate(s.en_words_per_sec)
     sched = schedule_lines(w.candidates, p.slots, p.gaps, voice, s, primary)          # 8-9
     sched = fit_check(sched, p.gaps, voice, s)                                        # 10
     p.seconds["timing"] = round(time.perf_counter() - t0, 3)
-    log.info("timing: %d lines placed, fit %s, %.1f s", len(sched.choices), sched.fit, p.seconds["timing"])
+    n = getattr(voice, "synthesised", 0)
+    log.info("timing: %d lines placed, fit %s, %.1f s (%d clips synthesised, %.2f s each)", len(sched.choices),
+             sched.fit, p.seconds["timing"], n, getattr(voice, "synth_seconds", 0.0) / n if n else 0.0)
     result = build_result(p, w, sched, s, languages, voice)                           # 11
     result.meta["processing_seconds"] = round(time.perf_counter() - t_start, 3)
     log.info("done: %d AD lines in %.1f s (stages %s)", len(result.segments), result.meta["processing_seconds"],

@@ -73,3 +73,7 @@ Time limits keep a slow provider from holding a run for ever:
 
 When the time is up, the remaining pauses are marked `model_error` and the result comes back with what was written.
 A rejected key, or one with no credit left, stops the run at once with a clear message.
+
+The Thai voice uses as many threads as the container may really use (its CPU quota), logged as
+`voice th_f_1: N threads (CPUs allowed N, machine shows M)`. `AD_TTS_THREADS` overrides it. The timing line in the
+log shows how many clips were synthesised and the time per clip.

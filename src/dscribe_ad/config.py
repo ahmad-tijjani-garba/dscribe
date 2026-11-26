@@ -67,6 +67,7 @@ class Settings:
     max_lines_per_min: str = "sparse:3,standard:10,dense:16" # density cap per 60 s window (standard was 6 until the
                                                             # first LANTA run left long silent stretches nearly empty)
     fit_tolerance_sec: float = 0.05
+    tts_threads: int = 0                                    # voice threads; 0 = as many CPUs as the container may use
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, **overrides) -> "Settings":

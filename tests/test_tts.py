@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dscribe_ad.tts import VachanaVoice, VoiceError
+from dscribe_ad.tts import VachanaVoice, VoiceError, cpu_limit
 
 VOICE_DIR = os.environ.get("AD_VOICE_DIR", "/opt/vachana")
 HAVE_VOICE = (Path(VOICE_DIR) / "voices" / "th_f_1.onnx").exists() and importlib.util.find_spec("vachanatts")
@@ -51,3 +51,37 @@ def test_real_voice_example_lines_fit_their_pauses(contracts_dir):
         print(f"{seg['id']}: {secs:.3f} s measured at {seg['speed']}x ({normal:.3f} s at 1.0x), "
               f"{seg['max_seconds']:.2f} s available")
         assert secs <= seg["max_seconds"] + 0.05
+
+
+def _allowed() -> int:
+    return len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+
+
+def test_cpu_limit_follows_the_container_quota(tmp_path):
+    v2 = tmp_path / "v2"
+    v2.mkdir()
+    (v2 / "cpu.max").write_text("200000 100000")                           # quota of 2 CPUs
+    assert cpu_limit(v2) == (min(_allowed(), 2), os.cpu_count() or 1)
+    (v2 / "cpu.max").write_text("50000 100000")                            # half a CPU still counts as 1
+    assert cpu_limit(v2)[0] == 1
+    (v2 / "cpu.max").write_text("max 100000")                              # no quota: the affinity decides
+    assert cpu_limit(v2)[0] == _allowed()
+    v1 = tmp_path / "v1"
+    (v1 / "cpu").mkdir(parents=True)
+    (v1 / "cpu" / "cpu.cfs_quota_us").write_text("300000")
+    (v1 / "cpu" / "cpu.cfs_period_us").write_text("100000")
+    assert cpu_limit(v1)[0] == min(_allowed(), 3)
+    assert cpu_limit(tmp_path / "none")[0] == _allowed()                    # no cgroup files at all
+
+
+@real
+def test_real_voice_uses_the_thread_limit_and_counts_its_work(caplog):
+    import logging
+
+    v = VachanaVoice(VOICE_DIR, "th_f_1", threads=1)
+    with caplog.at_level(logging.INFO, logger="dscribe_ad"):
+        v.seconds(LINE)
+        v.seconds(LINE)                                                     # cached: not synthesised again
+    assert v._voice.session.get_session_options().intra_op_num_threads == 1
+    assert v.synthesised == 1 and v.synth_seconds > 0 and "1 threads" in caplog.text
+    print(f"real voice: {v.synth_seconds:.2f} s for one line with 1 thread")
