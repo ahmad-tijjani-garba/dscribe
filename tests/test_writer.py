@@ -182,3 +182,21 @@ def test_text_model_setting_gives_a_second_client():
 def test_system_prompt_has_density_and_thai_rules():
     p = system_prompt(Settings(density="sparse"))
     assert "2-3 lines per minute" in p and "Thai script only" in p and '{"lines"' in p
+
+
+def test_time_limit_marks_the_slots_left_as_model_errors(tmp_path):
+    from test_llm import Clock
+
+    slots = _slots(20)
+    clock = Clock()
+
+    def slow_answer(body):                  # each call takes 100 s on the fake clock (under the 120 s limit)
+        clock.now += 100
+        return _answer_all(body)
+
+    fake = FakeLLM([slow_answer])
+    llm = LLMClient(CFG, fake.client(), sleep=lambda x: None, clock=clock)
+    llm.deadline = 104.0                    # after the first call only 4 s are left: under the 5 s minimum
+    res = write(slots, _grids(tmp_path, slots), parse_transcript({"language": "th", "segments": []}), S, llm)
+    assert len(fake.requests) == 1 and len(res.candidates) == 15            # the first batch still counts
+    assert [v for v in res.skipped.values()] == ["model_error"] * 5 and "time limit" in res.errors[0]

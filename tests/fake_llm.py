@@ -18,12 +18,18 @@ def completion(content: Union[str, dict], finish: str = "stop", prompt_tokens: i
 
 
 class FakeLLM:
-    def __init__(self, replies: list[Reply]):
+    def __init__(self, replies: list[Reply], key: tuple[int, dict] | None = None):
         self.replies = list(replies)
         self.requests: list[dict] = []
         self.headers: list[dict] = []
+        self.key_checks = 0
+        # answer to OpenRouter's key check (GET /key); not counted in requests
+        self.key = key or (200, {"data": {"usage": 0.25, "limit": 30, "limit_remaining": 29.75, "is_free_tier": False}})
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and request.url.path.endswith("/key"):
+            self.key_checks += 1
+            return httpx.Response(self.key[0], json=self.key[1])
         body = json.loads(request.content)
         self.requests.append(body)
         self.headers.append(dict(request.headers))

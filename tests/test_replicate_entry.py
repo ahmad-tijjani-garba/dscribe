@@ -1,12 +1,13 @@
 import importlib.util
 import json
+import logging
 import re
 
 import httpx
 import pytest
 
 from dscribe_ad.contracts import load_transcript_file, overlaps_speech, parse_ad
-from dscribe_ad.replicate_entry import PredictionError, run_prediction
+from dscribe_ad.replicate_entry import PredictionError, run_prediction, setup_logging
 
 from conftest import ROOT
 from fake_llm import FakeLLM, completion
@@ -31,7 +32,7 @@ def test_full_prediction_returns_valid_ad_json_and_never_prints_the_key(clip, tm
     assert out.name == "ad.json" and ad.segments and overlaps_speech(ad, load_transcript_file(asr)) == []
     printed = capsys.readouterr().out
     assert KEY not in printed and KEY not in out.read_text(encoding="utf-8") and '"lines"' in printed
-    assert fake.headers[0]["authorization"] == f"Bearer {KEY}"
+    assert fake.headers[0]["authorization"] == f"Bearer {KEY}" and fake.key_checks == 1
 
 
 def test_model_choice_is_passed_through(clip, tmp_path):
@@ -63,6 +64,31 @@ def test_rejected_key_is_a_clear_error_without_the_key(clip, tmp_path):
     out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice())
     ad = parse_ad(out.read_bytes())                    # the batch fails; the result still comes back, with the error
     assert ad.segments == [] and "rejected" in ad.meta["errors"][0] and KEY not in out.read_text(encoding="utf-8")
+
+
+def test_key_rejected_by_the_key_check_stops_the_run(clip, tmp_path):
+    video, asr = clip
+    fake = FakeLLM([_answer], key=(401, {"error": {"message": "no such key " + KEY}}))
+    with pytest.raises(PredictionError, match="rejected") as e:
+        run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice())
+    assert KEY not in str(e.value) and fake.requests == []                   # stopped before any model call
+
+
+def test_logs_show_progress_but_no_key_or_signature(clip, tmp_path, capsys):
+    video, asr = clip
+    lg = logging.getLogger("dscribe_ad")
+    saved = (lg.handlers[:], lg.level, lg.propagate)
+    try:
+        setup_logging()
+        assert logging.getLogger("httpx").level == logging.WARNING            # would print full signed links
+        fake = FakeLLM([_answer])
+        run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice())
+        out = capsys.readouterr().out                                          # Replicate shows stdout as Logs
+    finally:
+        lg.handlers[:], lg.level, lg.propagate = saved
+    for step in ("start: video", "OpenRouter key:", "write:", "answer in", "timing:", "done:"):
+        assert step in out, step
+    assert KEY not in out
 
 
 def test_expired_video_link(clip, tmp_path):

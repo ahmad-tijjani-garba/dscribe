@@ -1,3 +1,6 @@
+import logging
+
+import httpx
 import pytest
 
 from dscribe_ad.llm import LLMClient, LLMConfig, LLMError, parse_json_reply
@@ -98,3 +101,58 @@ def test_gives_up_after_retries():
 
 def test_parse_strips_thinking_and_fences():
     assert parse_json_reply('<think>hmm</think>\n```json\n{"a": 1}\n```') == {"a": 1}
+
+
+class Clock:
+    """A fake wall clock: each reading moves time on by `step` seconds."""
+
+    def __init__(self, step: float = 0.0):
+        self.now, self.step = 0.0, step
+
+    def __call__(self) -> float:
+        self.now += self.step
+        return self.now
+
+
+def test_keep_alive_bytes_do_not_stretch_the_time_limit(caplog):
+    def keep_alive():
+        while True:                       # a provider that only ever sends whitespace to keep the line open
+            yield b" "
+
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=keep_alive())))
+    cfg = LLMConfig("https://openrouter.ai/api/v1", KEY, "qwen/qwen3.8-27b", timeout=120, retries=1)
+    llm = LLMClient(cfg, client, sleep=lambda s: None, clock=Clock(step=50))
+    with caplog.at_level(logging.INFO, logger="dscribe_ad"), pytest.raises(LLMError, match="ReadTimeout"):
+        llm.chat_json("sys", "hi", None, SCHEMA)
+    assert caplog.text.count("ReadTimeout") == 2 and KEY not in caplog.text        # both tries logged, no key
+
+
+def test_past_deadline_fails_at_once_without_a_request():
+    fake = FakeLLM([completion({"ok": True})])
+    clock = Clock()
+    llm = LLMClient(OR, fake.client(), sleep=lambda s: None, clock=clock)
+    llm.deadline = clock.now + 3                                                  # under the 5 s minimum
+    with pytest.raises(LLMError, match="time limit"):
+        llm.chat_json("sys", "hi", None, SCHEMA)
+    assert fake.requests == []
+
+
+def test_each_answer_is_logged_without_the_key(caplog):
+    reply = completion({"ok": True}, cost=0.0012)
+    reply["provider"] = "SomeProvider"
+    fake = FakeLLM([reply])
+    with caplog.at_level(logging.INFO, logger="dscribe_ad"):
+        _client(OR, fake).chat_json("sys", "hi", None, SCHEMA)
+    assert "SomeProvider" in caplog.text and "$0.0012" in caplog.text and KEY not in caplog.text
+
+
+def test_key_check_logs_credit_and_stops_on_a_bad_or_empty_key(caplog):
+    fake = FakeLLM([])
+    with caplog.at_level(logging.INFO, logger="dscribe_ad"):
+        info = _client(OR, fake).check_key()
+    assert info["limit_remaining"] == 29.75 and "left $29.75" in caplog.text and KEY not in caplog.text
+    with pytest.raises(LLMError, match="rejected"):
+        _client(OR, FakeLLM([], key=(401, {"error": {"message": "bad key"}}))).check_key()
+    with pytest.raises(LLMError, match="no credit"):
+        _client(OR, FakeLLM([], key=(200, {"data": {"usage": 30, "limit": 30, "limit_remaining": 0}}))).check_key()
+    assert _client(VLLM, FakeLLM([])).check_key() is None                       # not OpenRouter: nothing to check

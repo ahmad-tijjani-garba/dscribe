@@ -56,3 +56,20 @@ Clear messages, never containing the key or a link's signature:
 
 If the model fails for some pauses, the result still comes back. Those pauses are listed in `skipped_gaps` with
 reason `model_error`, and the cause is in `meta.errors`.
+
+## Logs and time limits
+The prediction's **Logs** tab shows progress:
+- the start, with links shown without their signatures;
+- the OpenRouter key's credit (used, limit, left), checked before any work;
+- each model call, with its time, provider, tokens and cost;
+- the timing step and the total.
+
+The key and link signatures never appear.
+
+Time limits keep a slow provider from holding a run for ever:
+- each model call stops after **120 s** (`AD_LLM_TIMEOUT_SEC`), even if the provider keeps the connection open;
+- all model calls of one run share **600 s + 60 s per video-minute** (`AD_WRITE_TIME_LIMIT_SEC`,
+  `AD_WRITE_TIME_PER_MIN_SEC`).
+
+When the time is up, the remaining pauses are marked `model_error` and the result comes back with what was written.
+A rejected key, or one with no credit left, stops the run at once with a clear message.

@@ -38,8 +38,11 @@ class Settings:
     vlm_model: str = "qwen/qwen3.8-27b"
     text_model: str = ""                                    # Thai fixes; empty = same as vlm_model
     slots_per_call: int = 15
-    llm_timeout_sec: float = 180.0
+    llm_timeout_sec: float = 120.0                          # hard limit per model call (wall clock, keep-alives included)
     llm_retries: int = 3
+    write_time_limit_sec: float = 600.0                     # all model calls of one run together: this much plus
+    write_time_per_min_sec: float = 60.0                    # this much per minute of video; then pauses left are
+                                                            # marked model_error and the run returns what it has
     max_tokens: int = 6000
     temperature: float = 0.7                                # Qwen3.8 non-thinking recommendation
     top_p: float = 0.8

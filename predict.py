@@ -19,7 +19,7 @@ sys.path.insert(0, str(_Path(__file__).resolve().parent / "src"))
 
 from cog import BasePredictor, Input, Path, Secret  # noqa: E402
 
-from dscribe_ad.replicate_entry import VOICE_DIR, run_prediction  # noqa: E402
+from dscribe_ad.replicate_entry import VOICE_DIR, run_prediction, setup_logging  # noqa: E402
 from dscribe_ad.tts import VachanaVoice  # noqa: E402
 
 # Cog reads the inputs below without running Python: every choices list, default and description must be one plain
@@ -28,6 +28,7 @@ from dscribe_ad.tts import VachanaVoice  # noqa: E402
 
 class Predictor(BasePredictor):
     def setup(self) -> None:
+        setup_logging()                         # progress in the prediction's Logs; never keys or link signatures
         # load the default voice once, so the first prediction does not pay for it; fails early if voices are missing
         VachanaVoice(VOICE_DIR, "th_f_1").seconds("ทดสอบเสียง")
 

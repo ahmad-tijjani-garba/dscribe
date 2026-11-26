@@ -8,7 +8,9 @@ deployment, links and transcript format).
 from __future__ import annotations
 
 import json
+import logging
 import os
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -16,7 +18,7 @@ import httpx
 
 from .config import Settings
 from .contracts import ContractError
-from .fetch import FetchError
+from .fetch import FetchError, redact
 from .llm import LLMError
 from .service import describe, plan, write_plan
 from .tts import Voice, VoiceError
@@ -26,6 +28,23 @@ DENSITIES = ["sparse", "standard", "dense"]
 VOICES = ["th_f_1", "th_f_2", "th_m_1", "th_m_2"]
 DEFAULT_MODEL = "qwen/qwen3.8-27b"
 VOICE_DIR = os.environ.get("AD_VOICE_DIR", "/opt/vachana")
+log = logging.getLogger("dscribe_ad")
+
+
+def setup_logging() -> None:
+    """Progress lines on stdout, which Replicate shows in the prediction's Logs. The HTTP libraries stay quiet:
+    at INFO they would print full request links, signatures included."""
+    lg = logging.getLogger("dscribe_ad")
+    for h in [h for h in lg.handlers if getattr(h, "dscribe", False)]:     # calling again replaces the handler
+        lg.removeHandler(h)
+    h = logging.StreamHandler(sys.stdout)
+    h.dscribe = True
+    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S"))
+    lg.addHandler(h)
+    lg.setLevel(logging.INFO)
+    lg.propagate = False                        # once only, even if Cog also has a handler on the root logger
+    for name in ("httpx", "httpcore", "pyscenedetect", "urllib3"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 class PredictionError(RuntimeError):
@@ -46,6 +65,8 @@ def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages:
     out_dir.mkdir(parents=True, exist_ok=True)
     s = Settings.from_env(languages=languages, density=density, voice=voice, vlm_model=model or DEFAULT_MODEL,
                           llm_api_key=api_key or "", voice_dir=os.environ.get("AD_VOICE_DIR", VOICE_DIR))
+    log.info("start: video %s, transcript %s, languages %s, density %s, voice %s, model %s%s", redact(video_url),
+             redact(asr_url), languages, density, voice, s.vlm_model, ", dry run" if dry_run else "")
     try:
         if dry_run:
             p = plan(video_url, asr_url, out_dir / "work", s, client)

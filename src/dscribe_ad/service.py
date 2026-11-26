@@ -144,6 +144,12 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
     """Stages 6-7 on a plan: candidate lines for every slot, Thai checked."""
     s = s or Settings.from_env()
     vlm, text = llm_clients(s, client)
+    vlm.check_key()                                         # OpenRouter: fails at once on a rejected or empty key
+    limit = s.write_time_limit_sec + s.write_time_per_min_sec * p.duration / 60
+    for c in {id(vlm): vlm, id(text): text}.values():
+        c.deadline = c.clock() + limit
+    log.info("write: %d slots, up to %d per call, model %s, time limit %.0f s", len(p.slots), s.slots_per_call,
+             s.vlm_model, limit)
     t0 = time.perf_counter()
     res = write(p.slots, p.grids, p.transcript, s, vlm, text, scene_starts=[sc.start for sc in p.scenes])
     p.seconds["write"] = round(time.perf_counter() - t0, 3)
@@ -174,8 +180,11 @@ def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s:
     sched = schedule_lines(w.candidates, p.slots, p.gaps, voice, s, primary)          # 8-9
     sched = fit_check(sched, p.gaps, voice, s)                                        # 10
     p.seconds["timing"] = round(time.perf_counter() - t0, 3)
+    log.info("timing: %d lines placed, fit %s, %.1f s", len(sched.choices), sched.fit, p.seconds["timing"])
     result = build_result(p, w, sched, s, languages, voice)                           # 11
     result.meta["processing_seconds"] = round(time.perf_counter() - t_start, 3)
+    log.info("done: %d AD lines in %.1f s (stages %s)", len(result.segments), result.meta["processing_seconds"],
+             p.seconds)
     return AdResult.model_validate(result.model_dump(by_alias=True))                  # validated before return
 
 
