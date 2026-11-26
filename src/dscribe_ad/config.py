@@ -43,6 +43,8 @@ class Settings:
     top_p: float = 0.8
     top_k: int = 20
     presence_penalty: float = 1.0                           # model card suggests 1.5; high values can mix languages
+    llm_extra: str = ""                                     # JSON object added to every request, e.g. for Ollama
+                                                            # '{"reasoning_effort": "none"}' (turns thinking off)
     # writing (stages 6-7)
     density: str = "standard"                               # sparse | standard | dense
     languages: str = "th,en"

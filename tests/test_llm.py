@@ -39,6 +39,18 @@ def test_vllm_request_has_no_openrouter_fields():
     assert "authorization" not in fake.headers[0]
 
 
+def test_extra_body_fields_for_ollama():
+    from dscribe_ad.config import Settings
+    from dscribe_ad.service import llm_clients
+
+    s = Settings(llm_endpoint="http://127.0.0.1:11434/v1", vlm_model="qwen3.8:27b-q8_0",
+                 llm_extra='{"reasoning_effort": "none"}')
+    vlm, _ = llm_clients(s)
+    fake = FakeLLM([completion({"ok": True})])
+    LLMClient(vlm.cfg, fake.client(), sleep=lambda x: None).chat_json("s", "t", None, SCHEMA)
+    assert fake.requests[0]["reasoning_effort"] == "none" and fake.requests[0]["model"] == "qwen3.8:27b-q8_0"
+
+
 def test_retries_then_succeeds():
     fake = FakeLLM([(429, {"error": {"message": "slow down"}}), (503, {}), completion({"ok": True})])
     out, usage = _client(OR, fake).chat_json("s", "t", None, SCHEMA)

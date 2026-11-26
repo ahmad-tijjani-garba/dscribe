@@ -66,6 +66,7 @@ class LLMConfig:
     top_p: float = 0.8
     top_k: int = 20
     presence_penalty: float = 1.0
+    extra: tuple = ()          # extra request-body fields as (key, value) pairs, e.g. (("reasoning_effort", "none"),)
 
     def __repr__(self) -> str:  # never show the key
         return f"LLMConfig(endpoint={self.endpoint!r}, model={self.model!r})"
@@ -112,6 +113,7 @@ class LLMClient:
             b["usage"] = {"include": True}
         else:
             b["chat_template_kwargs"] = {"enable_thinking": False}     # vLLM / SGLang
+        b.update(dict(c.extra))                                         # e.g. Ollama: reasoning_effort "none"
         return b
 
     def _post(self, body: dict) -> dict:

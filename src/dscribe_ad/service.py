@@ -125,8 +125,9 @@ def write_plan(p: Plan, out: str | Path) -> Path:
 
 def llm_clients(s: Settings, client: Optional[httpx.Client] = None) -> tuple[LLMClient, LLMClient]:
     """The vision model client and the text client for Thai fixes (the same one unless text_model is set)."""
+    extra = tuple(json.loads(s.llm_extra).items()) if s.llm_extra.strip() else ()
     cfg = LLMConfig(s.llm_endpoint, s.llm_api_key, s.vlm_model, s.llm_timeout_sec, s.llm_retries, s.max_tokens,
-                    s.temperature, s.top_p, s.top_k, s.presence_penalty)
+                    s.temperature, s.top_p, s.top_k, s.presence_penalty, extra)
     vlm = LLMClient(cfg, client)
     if not s.text_model or s.text_model == s.vlm_model:
         return vlm, vlm
