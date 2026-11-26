@@ -5,7 +5,9 @@ measured lengths. Every candidate offers its full and short wording, each at nor
 lengths measured (speed-up shortens less than its factor, so it is never computed as length / speed); the
 scheduler maximises importance x seconds with every line inside one pause, its middle within `wwh_delta_sec` of the
 middle of what it describes, in order, never overlapping, and never the same wording twice in a row. `breath_sec` of
-silence is reserved after each line. Then a density cap (lines per 60 s) drops the least important lines.
+silence is reserved after each line. Then near-repeats are dropped: a line that mostly says again what a line
+read shortly before it said (on Replicate, 2026-11-26, "ชื่อเรื่อง ซินเทล" was followed by "ชื่อเรื่อง ซินเทล
+บนหน้าจอ"; WWH only blocks identical wording). Last, a density cap (lines per 60 s) drops the least important lines.
 
 WWH counts words with an ASCII pattern, so Thai wordings are passed to it as stable tokens (a hash of the text);
 identical Thai lines get identical tokens, which keeps the no-repeat rule working. Lengths always come measured.
@@ -51,6 +53,7 @@ class ScheduleResult:
     choices: list[Choice] = field(default_factory=list)
     not_chosen: list[str] = field(default_factory=list)          # slot ids whose line the scheduler left out
     density_dropped: list[str] = field(default_factory=list)
+    repeat_dropped: list[str] = field(default_factory=list)      # near-repeats of a line read shortly before
     fit: dict[str, int] = field(default_factory=lambda: {"fitted": 0, "shortened": 0, "sped_up": 0, "dropped": 0})
     does_not_fit: list[str] = field(default_factory=list)
 
@@ -107,8 +110,41 @@ def schedule_lines(cands: dict[str, Candidate], slots: list[Slot], gaps: list[Ga
                                   _gap_of(p.start, p.start + secs, gaps)))
         chosen_ids.add(c.slot_id)
     res.not_chosen = [c.slot_id for c in order if c.slot_id not in chosen_ids]
+    _drop_repeats(res, s)
     _density_cap(res, s)
     return res
+
+
+def _bigrams(text: str) -> set[str]:
+    t = "".join(text.split())
+    return {t[i:i + 2] for i in range(len(t) - 1)} or ({t} if t else set())
+
+
+def near_repeat(a: str, b: str, threshold: float) -> bool:
+    """True when most of the shorter line's character pairs also occur in the other line (works for Thai, which
+    has no spaces between words)."""
+    x, y = _bigrams(a), _bigrams(b)
+    small = min(len(x), len(y))
+    return small > 0 and len(x & y) / small >= threshold
+
+
+def _drop_repeats(res: ScheduleResult, s: Settings) -> None:
+    """Drop a line that repeats a line read up to `repeat_window_sec` before it; of the two, the more important one
+    stays (the earlier one on a tie)."""
+    if s.repeat_similarity <= 0:
+        return
+    kept: list[Choice] = []
+    for c in sorted(res.choices, key=lambda x: x.start):
+        twin = next((k for k in reversed(kept) if c.start - (k.start + k.seconds) <= s.repeat_window_sec
+                     and near_repeat(k.text, c.text, s.repeat_similarity)), None)
+        if twin is None:
+            kept.append(c)
+        elif c.importance > twin.importance:
+            kept[kept.index(twin)] = c
+            res.repeat_dropped.append(twin.slot_id)
+        else:
+            res.repeat_dropped.append(c.slot_id)
+    res.choices = sorted(kept, key=lambda x: x.start)
 
 
 def _density_cap(res: ScheduleResult, s: Settings) -> None:

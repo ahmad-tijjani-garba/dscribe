@@ -123,3 +123,42 @@ def test_english_estimate_and_tokens():
 def test_lines_per_min_setting():
     assert Settings(density="sparse").lines_per_min() == 3 and Settings().lines_per_min() == 10
     assert Settings.from_env({"AD_WWH_CENTRE": "false"}).wwh_centre is False
+
+
+# from the fourth Replicate run (2026-11-26): the title said twice in a row with slightly different wording
+TITLE, TITLE_AGAIN = "ชื่อเรื่อง ซินเทล", "ชื่อเรื่อง ซินเทล บนหน้าจอ"
+CREDITS = "ข้อความว่า โปรเจกต์หนังเปิดดูเรียน นำเสนอ ซินเทล"
+
+
+def test_near_repeat_is_dropped_but_new_information_stays():
+    gaps, slots = _setup([(10.0, 14.0), (15.0, 19.0), (20.0, 25.0)],
+                         [(10.0, 14.0, 0), (15.0, 19.0, 1), (20.0, 25.0, 2)])
+    cands = [Candidate("s0001", 3, [TITLE], ["Title."]), Candidate("s0002", 3, [TITLE_AGAIN], ["Title again."]),
+             Candidate("s0003", 3, [CREDITS], ["Credits."])]
+    res = _run(cands, gaps, slots)
+    assert [c.slot_id for c in res.choices] == ["s0001", "s0003"] and res.repeat_dropped == ["s0002"]
+
+
+def test_the_more_important_of_two_repeats_stays():
+    gaps, slots = _setup([(10.0, 14.0), (15.0, 19.0)], [(10.0, 14.0, 0), (15.0, 19.0, 1)])
+    cands = [Candidate("s0001", 1, [TITLE], ["x"]), Candidate("s0002", 3, [TITLE_AGAIN], ["y"])]
+    res = _run(cands, gaps, slots)
+    assert [c.slot_id for c in res.choices] == ["s0002"] and res.repeat_dropped == ["s0001"]
+
+
+def test_repeats_far_apart_or_with_the_check_off_are_kept():
+    gaps, slots = _setup([(10.0, 14.0), (40.0, 44.0)], [(10.0, 14.0, 0), (40.0, 44.0, 1)])
+    cands = [Candidate("s0001", 3, [TITLE], ["x"]), Candidate("s0002", 3, [TITLE_AGAIN], ["y"])]
+    assert len(_run(cands, gaps, slots).choices) == 2                         # 26 s apart: a reminder is fine
+    gaps, slots = _setup([(10.0, 14.0), (15.0, 19.0)], [(10.0, 14.0, 0), (15.0, 19.0, 1)])
+    assert len(_run(cands, gaps, slots, s=Settings(repeat_similarity=0)).choices) == 2
+
+
+@pytest.mark.parametrize("a, b", [
+    ("หญิงสาวเดินในตรอกแคบที่เต็มไปด้วยเศษอิฐ", "หญิงสาวยื่นมือไปหามังกร"),
+    ("มังกรบินอยู่เหนือทะเลทราย", "มังกรบินอยู่ในท้องฟ้าสีส้ม"),
+    ("หญิงสาวผมแดงยื่นมือออก", "หญิงสาวผมแดงหยุดมองซากปรักหักพังรอบตัว"),
+])
+def test_lines_about_the_same_person_or_thing_are_not_repeats(a, b):
+    from dscribe_ad.scheduler import near_repeat
+    assert not near_repeat(a, b, S.repeat_similarity)
