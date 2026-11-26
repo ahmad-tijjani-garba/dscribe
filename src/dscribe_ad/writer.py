@@ -1,0 +1,238 @@
+"""Stages 6-7: write candidate AD lines for the slots, then check the Thai.
+
+One step per pause (decided by the one-model test): the model sees one frame grid per slot and writes directly, in
+batches of `slots_per_call` slots. For each slot it returns a full and a short wording in Thai and in English, and an
+importance 0-3 (0 = nothing worth saying). The scheduler (M3) later picks which lines are read, using lengths measured
+with the Thai voice.
+
+Thai lines that fail the script check are sent back (text only, cheaper) with the reason, up to `thai_retries`
+times; a line that still fails is dropped and counted. Adapted from avdesc (describe/base.py) and avdesc v0.5 thai.py.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+from .config import Settings
+from .contracts import Transcript
+from .llm import LLMClient, LLMError, Usage
+from .pauses import Slot
+from .thai import problem
+
+log = logging.getLogger("dscribe_ad.writer")
+
+DENSITY = {
+    "sparse": "Be very selective: roughly 1-2 lines per minute, only what the story cannot do without.",
+    "standard": "Be selective: typically 2-5 lines per minute; give routine actions importance 1.",
+    "dense": "Fill most slots when there is something useful to say (e.g. silent or very visual content).",
+}
+
+# NBTC (กสทช.) audio-description guidelines: to be added when the guideline document arrives.
+NBTC_RULES: list[str] = []
+
+WRITER_SYSTEM = """You are a professional audio describer writing audio description (AD) for blind and \
+low-vision viewers. The main language is Thai; you also give the same content in English.
+
+You receive a TIMELINE of DIALOGUE lines (what the audience hears) and SLOTS (pauses in the dialogue where \
+narration can go). Each slot refers to one attached image ("image N", counting the attached images from 1 in \
+order): a grid of frames from the slot's window, numbered in time order left to right, then top to bottom. A \
+slot's window may begin a few seconds before the pause, under the dialogue.
+
+For EVERY slot listed, return one entry:
+- importance: 3 = the story cannot be followed without it (new place or time, a character enters or leaves, a \
+plot-changing action, important on-screen text); 2 = a useful reaction or detail; 1 = routine; 0 = nothing new \
+worth saying (then leave the four texts empty).
+- th_full / en_full: the description; th_short / en_short: the same content, about half as long. Each slot gives \
+a length limit; stay within it.
+
+Rules:
+1. Describe only what the image shows. Never invent, never anticipate events after the pause. If unsure, be general.
+2. Do not repeat what the dialogue already makes clear or what an earlier line said; describe what changed.
+3. Present tense, third person, short and concrete, active verbs, most important information first. Describe the \
+action, not the picture: never "we see", "the image", "frame", "camera", "grid".
+4. Read on-screen text exactly as written.
+5. People: use a name only when the dialogue or the character list gives it; otherwise a brief, consistent visual \
+description ("the woman in the yellow raincoat"). Mention skin colour or ethnicity only when it matters to the story.
+6. Thai: natural spoken Thai as a professional Thai describer would say it. Thai script only: no Chinese \
+characters, no English words (write names and loanwords in Thai script, the usual way). No polite particles \
+(ครับ, ค่ะ). Spell each name the same way every time.
+7. Keep the character list: one "Name: visual identity" entry per person whose name is known; keep earlier entries.
+{density}{nbtc}
+Return JSON only: {{"lines": [...], "characters": [...]}}."""
+
+FIX_SYSTEM = """You correct Thai audio-description lines. Thai script only (no Chinese characters, no English words; \
+write names and loanwords in Thai script), no polite particles (ครับ, ค่ะ), natural spoken Thai, present tense. Keep \
+the meaning of the English and do not make the line longer. Return JSON only: {"lines": [...]}."""
+
+_TEXT = {"type": "string"}
+REPLY_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["lines", "characters"],
+    "properties": {
+        "lines": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["slot_id", "importance", "th_full", "th_short", "en_full", "en_short"],
+            "properties": {"slot_id": _TEXT, "importance": {"type": "integer", "enum": [0, 1, 2, 3]},
+                           "th_full": _TEXT, "th_short": _TEXT, "en_full": _TEXT, "en_short": _TEXT}}},
+        "characters": {"type": "array", "items": _TEXT},
+    },
+}
+FIX_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["lines"],
+    "properties": {"lines": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["slot_id", "th_full", "th_short"],
+        "properties": {"slot_id": _TEXT, "th_full": _TEXT, "th_short": _TEXT}}}},
+}
+
+
+@dataclass
+class Candidate:
+    slot_id: str
+    importance: int
+    th: list[str]            # wordings, longest first (full, short); one entry if both are the same
+    en: list[str]
+
+
+@dataclass
+class WriteResult:
+    candidates: dict[str, Candidate] = field(default_factory=dict)
+    skipped: dict[str, str] = field(default_factory=dict)          # slot id -> no_line | thai_check_failed | model_error
+    thai_check: dict[str, int] = field(default_factory=lambda: {"passed": 0, "retried": 0, "failed": 0})
+    usage: Usage = field(default_factory=Usage)
+    errors: list[str] = field(default_factory=list)
+    characters: list[str] = field(default_factory=list)
+
+
+def _variants(full: str, short: str) -> list[str]:
+    full, short = (full or "").strip(), (short or "").strip()
+    out = [t for t in (full, short) if t]
+    return out[:1] if len(out) == 2 and out[0] == out[1] else out
+
+
+def budget(seconds: float, s: Settings) -> tuple[int, int]:
+    """Rough limits for the model: Thai characters and English words that fit `seconds` (real lengths are measured)."""
+    return max(6, int(seconds * s.thai_chars_per_sec)), max(2, int(seconds * s.en_words_per_sec))
+
+
+def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcript, s: Settings,
+                 characters: list[str], previous: list[str]) -> str:
+    lines = [f"Dialogue language: {transcript.language}."]
+    if characters:
+        lines.append("Characters so far: " + "; ".join(characters))
+    if previous:
+        lines.append("Lines already written, most recent last: " + " | ".join(previous))
+    t0 = max(0.0, batch[0].window[0] - 10.0)
+    t1 = batch[-1].end
+    events: list[tuple[float, str]] = []
+    for seg in transcript.segments:
+        if seg.end > t0 and seg.start < t1 and seg.text.strip():
+            who = f" [{seg.speaker}]" if seg.speaker else ""
+            events.append((seg.start, f"DIALOGUE {seg.start:.1f}-{seg.end:.1f}{who}: {seg.text.strip()}"))
+    for sl in batch:
+        th_chars, en_words = budget(sl.seconds, s)
+        img = f"image {images[sl.id]}" if sl.id in images else "no image"
+        cuts = f" | shot changes at {', '.join(f'{c:.1f}' for c in sl.cuts)}" if sl.cuts else ""
+        events.append((sl.start, f"SLOT {sl.id} | pause {sl.start:.1f}-{sl.end:.1f} ({sl.seconds:.1f} s) | {img} | "
+                                 f"window from {sl.window[0]:.1f}{cuts} | th_full at most {th_chars} Thai characters, "
+                                 f"en_full at most {en_words} words"))
+    events.sort(key=lambda e: e[0])
+    lines.append("TIMELINE (seconds):")
+    lines += [e[1] for e in events]
+    lines.append(f"Write one entry for each of these slots: {', '.join(sl.id for sl in batch)}.")
+    return "\n".join(lines)
+
+
+def system_prompt(s: Settings) -> str:
+    nbtc = ("\nNBTC rules:\n" + "\n".join(f"- {r}" for r in NBTC_RULES)) if NBTC_RULES else ""
+    return WRITER_SYSTEM.format(density=DENSITY.get(s.density, DENSITY["standard"]), nbtc=nbtc)
+
+
+def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: Settings, llm: LLMClient,
+          text_llm: Optional[LLMClient] = None) -> WriteResult:
+    res = WriteResult()
+    text_llm = text_llm or llm
+    want_thai = "th" in [x.strip() for x in s.languages.split(",")]
+    system = system_prompt(s)
+    previous: list[str] = []
+    queue = [slots[i:i + s.slots_per_call] for i in range(0, len(slots), s.slots_per_call)]
+    while queue:
+        batch = queue.pop(0)
+        with_img = [sl for sl in batch if sl.id in grids]
+        images = {sl.id: k for k, sl in enumerate(with_img, 1)}
+        prompt = batch_prompt(batch, images, transcript, s, res.characters, previous[-4:])
+        try:
+            reply, u = llm.chat_json(system, prompt, [grids[sl.id] for sl in with_img], REPLY_SCHEMA, "ad_lines")
+            res.usage.add(u)
+        except LLMError as e:
+            if e.truncated and len(batch) > 1:          # too much for one reply: split the batch and try again
+                half = len(batch) // 2
+                queue[:0] = [batch[:half], batch[half:]]
+                continue
+            res.errors.append(f"slots {batch[0].id}-{batch[-1].id}: {e}")
+            for sl in batch:
+                res.skipped[sl.id] = "model_error"
+            continue
+
+        by_id: dict[str, dict] = {}
+        for line in reply.get("lines") or []:
+            if isinstance(line, dict) and line.get("slot_id") not in by_id:
+                by_id[str(line.get("slot_id"))] = line
+        need_fix: dict[str, Candidate] = {}
+        for sl in batch:
+            line = by_id.get(sl.id)
+            imp = int(line.get("importance") or 0) if line else 0
+            th, en = (_variants(line.get("th_full"), line.get("th_short")),
+                      _variants(line.get("en_full"), line.get("en_short"))) if line else ([], [])
+            if not line or imp <= 0 or not (th if want_thai else en):
+                res.skipped[sl.id] = "no_line"
+                continue
+            cand = Candidate(sl.id, min(imp, 3), th, en)
+            if want_thai and any(problem(t) for t in th):
+                need_fix[sl.id] = cand
+            else:
+                res.candidates[sl.id] = cand
+                res.thai_check["passed"] += 1 if want_thai else 0
+        if need_fix:
+            _fix_thai(need_fix, res, text_llm, s)
+        for c in characters_from(reply):
+            if c not in res.characters:
+                res.characters.append(c)
+        res.characters = res.characters[-30:]
+        previous += [(c.th or c.en)[0] for sl in batch if (c := res.candidates.get(sl.id))]
+    return res
+
+
+def characters_from(reply: dict) -> list[str]:
+    return [c.strip() for c in reply.get("characters") or [] if isinstance(c, str) and c.strip()]
+
+
+def _fix_thai(todo: dict[str, Candidate], res: WriteResult, llm: LLMClient, s: Settings) -> None:
+    for _ in range(s.thai_retries):
+        if not todo:
+            break
+        items = []
+        for sid, c in todo.items():
+            why = "; ".join(f"'{t}': {problem(t)}" for t in c.th if problem(t)) or "fix it"
+            items.append(f"{sid} | English: {' / '.join(c.en)} | Thai to fix: {' / '.join(c.th)} | problem: {why}")
+        prompt = ("Rewrite th_full and th_short for these lines. Fix the problem named; keep everything else.\n"
+                  + "\n".join(items))
+        try:
+            reply, u = llm.chat_json(FIX_SYSTEM, prompt, None, FIX_SCHEMA, "thai_fix")
+            res.usage.add(u)
+        except LLMError as e:
+            res.errors.append(f"Thai fix: {e}")
+            break
+        for line in reply.get("lines") or []:
+            sid = str(line.get("slot_id")) if isinstance(line, dict) else ""
+            if sid in todo:
+                th = _variants(line.get("th_full"), line.get("th_short"))
+                if th:
+                    todo[sid].th = th
+        for sid in [k for k, c in todo.items() if not any(problem(t) for t in c.th)]:
+            res.candidates[sid] = todo.pop(sid)
+            res.thai_check["retried"] += 1
+    for sid in todo:
+        res.skipped[sid] = "thai_check_failed"
+        res.thai_check["failed"] += 1

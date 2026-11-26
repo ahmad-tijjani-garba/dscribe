@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Mapping
 
 
@@ -30,6 +30,25 @@ class Settings:
     download_timeout_sec: float = 60.0
     # transcript vs video length
     duration_tolerance_sec: float = 2.0
+    # model (stage 6): any OpenAI-compatible endpoint; OpenRouter by default
+    llm_endpoint: str = "https://openrouter.ai/api/v1"
+    llm_api_key: str = field(default="", repr=False)       # never printed
+    vlm_model: str = "qwen/qwen3.8-27b"
+    text_model: str = ""                                    # Thai fixes; empty = same as vlm_model
+    slots_per_call: int = 15
+    llm_timeout_sec: float = 180.0
+    llm_retries: int = 3
+    max_tokens: int = 6000
+    temperature: float = 0.7                                # Qwen3.8 non-thinking recommendation
+    top_p: float = 0.8
+    top_k: int = 20
+    presence_penalty: float = 1.0                           # model card suggests 1.5; high values can mix languages
+    # writing (stages 6-7)
+    density: str = "standard"                               # sparse | standard | dense
+    languages: str = "th,en"
+    thai_retries: int = 3
+    thai_chars_per_sec: float = 11.0                        # rough Thai narration rate, only to guide the model
+    en_words_per_sec: float = 2.5
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, **overrides) -> "Settings":
@@ -38,6 +57,6 @@ class Settings:
         for f in dataclasses.fields(cls):
             raw = env.get(f"AD_{f.name.upper()}")
             if raw is not None:
-                values[f.name] = type(f.default)(raw)
+                values[f.name] = raw if isinstance(f.default, str) else type(f.default)(raw)
         values.update(overrides)
         return cls(**values)

@@ -1,6 +1,7 @@
 """Command line.
 
     dscribe-ad plan --video in.mp4 --asr asr.json -o out/      stages 1-5: plan.json + one frame grid per slot
+    dscribe-ad write --video in.mp4 --asr asr.json -o out/     stages 1-7: + candidates.json (key in AD_LLM_API_KEY)
     dscribe-ad validate asr.json                              check a transcript against dscribe.asr/v1
     dscribe-ad validate --ad ad.json [--asr asr.json]          check an AD result (and that it never overlaps speech)
 """
@@ -25,6 +26,23 @@ def _plan(a) -> int:
     for w in p.warnings:
         print("warning:", w)
     return 0
+
+
+def _write(a) -> int:
+    """Stages 1-7. Needs the model key in the environment (AD_LLM_API_KEY); it is never printed."""
+    from .config import Settings
+    from .service import plan, write_candidates, write_lines, write_plan
+
+    s = Settings.from_env()
+    p = plan(a.video, a.asr, a.out, s)
+    write_plan(p, Path(a.out) / "plan.json")
+    res = write_lines(p, s)
+    out = write_candidates(res, Path(a.out) / "candidates.json")
+    print(f"{len(res.candidates)} candidate lines for {len(p.slots)} slots, Thai check {res.thai_check}, "
+          f"{res.usage.calls} model calls, ${res.usage.cost_usd:.4f} -> {out}")
+    for e in res.errors:
+        print("error:", e)
+    return 0 if not res.errors else 1
 
 
 def _validate(a) -> int:
@@ -57,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-o", "--out", required=True, help="output folder")
     p.add_argument("--no-grids", action="store_true", help="skip frame extraction")
     p.set_defaults(fn=_plan)
+    w = sub.add_parser("write", help="stages 1-7: plan + candidate lines from the model (needs AD_LLM_API_KEY)")
+    w.add_argument("--video", required=True)
+    w.add_argument("--asr", required=True)
+    w.add_argument("-o", "--out", required=True)
+    w.set_defaults(fn=_write)
     v = sub.add_parser("validate", help="check a transcript and/or an AD result against the contracts")
     v.add_argument("asr", nargs="?", help="dscribe.asr/v1 JSON")
     v.add_argument("--ad", help="dscribe.ad/v1 JSON")

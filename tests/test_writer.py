@@ -1,0 +1,151 @@
+import re
+
+from dscribe_ad.config import Settings
+from dscribe_ad.contracts import load_transcript_file, parse_transcript
+from dscribe_ad.llm import LLMClient, LLMConfig
+from dscribe_ad.pauses import Slot
+from dscribe_ad.service import llm_clients
+from dscribe_ad.writer import REPLY_SCHEMA, budget, system_prompt, write
+
+from fake_llm import FakeLLM, completion
+
+CFG = LLMConfig("https://openrouter.ai/api/v1", "sk-test", "qwen/qwen3.8-27b", retries=1)
+S = Settings()
+
+
+def _slots(n, start=10.0, length=3.0):
+    out = []
+    for k in range(n):
+        a = start + k * (length + 2)
+        out.append(Slot(f"s{k + 1:04d}", a, a + length, (a - 1, a + length), (None, None), k))
+    return out
+
+
+def _grids(tmp_path, slots):
+    g = {}
+    for sl in slots:
+        p = tmp_path / f"{sl.id}.jpg"
+        p.write_bytes(b"\xff\xd8jpeg")
+        g[sl.id] = p
+    return g
+
+
+def _line(sid, imp=2, th="ผู้หญิงเดินเข้ามา", th_s="เธอเข้ามา", en="A woman walks in.", en_s="She enters."):
+    return {"slot_id": sid, "importance": imp, "th_full": th, "th_short": th_s, "en_full": en, "en_short": en_s}
+
+
+def _answer_all(body):
+    """Reply with one good line per slot named in the prompt."""
+    ids = re.findall(r"SLOT (s\d{4})", body["messages"][1]["content"][0]["text"])
+    return completion({"lines": [_line(i) for i in ids], "characters": ["Mali: woman in a yellow raincoat"]})
+
+
+def _write(fake, slots, grids, transcript=None, s=S):
+    t = transcript or parse_transcript({"language": "th", "segments": []})
+    return write(slots, grids, t, s, LLMClient(CFG, fake.client(), sleep=lambda x: None))
+
+
+def test_batches_and_images(tmp_path):
+    slots = _slots(20)
+    fake = FakeLLM([_answer_all])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert len(fake.requests) == 2                                         # 15 + 5 slots
+    assert [FakeLLM.images(b) for b in fake.requests] == [15, 5]
+    assert len(res.candidates) == 20 and res.thai_check == {"passed": 20, "retried": 0, "failed": 0}
+    c = res.candidates["s0001"]
+    assert c.th == ["ผู้หญิงเดินเข้ามา", "เธอเข้ามา"] and c.en == ["A woman walks in.", "She enters."] and c.importance == 2
+    assert res.usage.calls == 2 and fake.requests[0]["response_format"]["json_schema"]["schema"] == REPLY_SCHEMA
+
+
+def test_context_carries_into_the_next_batch(tmp_path):
+    slots = _slots(16)
+    fake = FakeLLM([_answer_all])
+    _write(fake, slots, _grids(tmp_path, slots))
+    second = FakeLLM.user_text(fake.requests[1])
+    assert "Characters so far: Mali: woman in a yellow raincoat" in second
+    assert "Lines already written" in second and "ผู้หญิงเดินเข้ามา" in second
+
+
+def test_prompt_has_dialogue_slots_limits_and_images(tmp_path, contracts_dir):
+    t = load_transcript_file(contracts_dir / "asr_input.example.json")
+    slots = [Slot("s0001", 8.45, 15.25, (4.45, 15.25), (2, 3), 0, [11.2], [2, 3])]
+    fake = FakeLLM([_answer_all])
+    _write(fake, slots, _grids(tmp_path, slots), t)
+    text = FakeLLM.user_text(fake.requests[0])
+    th_chars, en_words = budget(slots[0].seconds, S)
+    assert "DIALOGUE 4.1-6.4 [SPEAKER_1]: ขอโทษนะคะ ที่นี่มีคนนั่งไหมคะ" in text
+    assert "(6.8 s) | image 1" in text
+    assert f"at most {th_chars} Thai characters" in text and f"at most {en_words} words" in text
+    assert "shot changes at 11.2" in text
+    assert text.index("DIALOGUE 4.1") < text.index("DIALOGUE 7.0") < text.index("SLOT s0001")
+    assert "DIALOGUE 15.5" not in text                       # dialogue after the batch's last pause is left out
+
+
+def test_skips_importance_zero_missing_and_slots_without_images(tmp_path):
+    slots = _slots(3)
+    grids = _grids(tmp_path, slots[:2])                      # third slot has no frame grid
+    fake = FakeLLM([completion({"lines": [_line("s0001", imp=0, th="", th_s="", en="", en_s=""), _line("s0003")],
+                                "characters": []})])
+    res = _write(fake, slots, grids)
+    assert res.skipped == {"s0001": "no_line", "s0002": "no_line"} and list(res.candidates) == ["s0003"]
+    assert FakeLLM.images(fake.requests[0]) == 2 and "no image" in FakeLLM.user_text(fake.requests[0])
+
+
+def test_non_thai_line_is_fixed(tmp_path):
+    slots = _slots(2)
+    fake = FakeLLM([
+        completion({"lines": [_line("s0001", th="เขาสวมฮู้ด兜"), _line("s0002")], "characters": []}),
+        completion({"lines": [{"slot_id": "s0001", "th_full": "เขาสวมเสื้อฮู้ด", "th_short": "เขาสวมฮู้ด"}]}),
+    ])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert res.candidates["s0001"].th == ["เขาสวมเสื้อฮู้ด", "เขาสวมฮู้ด"]
+    assert res.thai_check == {"passed": 1, "retried": 1, "failed": 0}
+    fix = fake.requests[1]
+    assert FakeLLM.images(fix) == 0 and "non-Thai characters: 兜" in FakeLLM.user_text(fix)
+
+
+def test_thai_that_never_passes_is_dropped(tmp_path):
+    slots = _slots(1)
+    bad = completion({"lines": [_line("s0001", th="She walks in")], "characters": []})
+    still_bad = completion({"lines": [{"slot_id": "s0001", "th_full": "She walks in", "th_short": "in"}]})
+    fake = FakeLLM([bad, still_bad])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert res.skipped == {"s0001": "thai_check_failed"} and res.thai_check["failed"] == 1
+    assert len(fake.requests) == 1 + S.thai_retries
+
+
+def test_cut_off_reply_splits_the_batch(tmp_path):
+    slots = _slots(4)
+    calls = []
+
+    def reply(body):
+        ids = re.findall(r"SLOT (s\d{4})", FakeLLM.user_text(body))
+        calls.append(len(ids))
+        if len(ids) > 2:
+            return completion('{"lines": [', finish="length")
+        return completion({"lines": [_line(i) for i in ids], "characters": []})
+
+    res = _write(FakeLLM([reply]), slots, _grids(tmp_path, slots))
+    assert calls == [4, 2, 2] and len(res.candidates) == 4
+
+
+def test_model_error_marks_the_batch_and_continues(tmp_path):
+    slots = _slots(16)
+    fake = FakeLLM([(400, {"error": {"message": "image too large"}}), _answer_all])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert sum(v == "model_error" for v in res.skipped.values()) == 15 and len(res.candidates) == 1
+    assert "image too large" in res.errors[0]
+
+
+def test_text_model_setting_gives_a_second_client():
+    s = Settings(llm_api_key="k", text_model="qwen/qwen3-32b")
+    vlm, text = llm_clients(s)
+    assert vlm.cfg.model == "qwen/qwen3.8-27b" and text.cfg.model == "qwen/qwen3-32b"
+    same_v, same_t = llm_clients(Settings(llm_api_key="k"))
+    assert same_v is same_t
+    assert "llm_api_key" not in repr(s)                       # the key never appears when settings are printed
+
+
+def test_system_prompt_has_density_and_thai_rules():
+    p = system_prompt(Settings(density="sparse"))
+    assert "1-2 lines per minute" in p and "Thai script only" in p and '{"lines"' in p

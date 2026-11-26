@@ -1,11 +1,13 @@
 """The service, stage by stage (docs/DESIGN.md, section 3).
 
-M1 implements stages 1-5 as `plan()`: fetch, probe, shots/scenes, pauses/slots, one frame grid per slot. Writing,
-the Thai check, length measurement, scheduling and the final output (stages 6-11) come in M2 and M3.
+`plan()`        stages 1-5 (M1): fetch, probe, shots/scenes, pauses/slots, one frame grid per slot.
+`write_lines()` stages 6-7 (M2): candidate lines from the model, Thai checked.
+Length measurement, scheduling, the fit check and the final output (stages 8-11) come in M3.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import time
@@ -19,8 +21,10 @@ from . import media
 from .config import Settings
 from .contracts import Scene, Shot, SkippedGap, Transcript
 from .fetch import fetch_transcript, fetch_video
+from .llm import LLMClient, LLMConfig
 from .pauses import Gap, Slot, find_gaps, plan_slots
 from .shots import shots_and_scenes
+from .writer import WriteResult, write
 
 log = logging.getLogger("dscribe_ad")
 
@@ -114,4 +118,35 @@ def plan(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Opt
 def write_plan(p: Plan, out: str | Path) -> Path:
     out = Path(out)
     out.write_text(json.dumps(p.to_dict(), ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    return out
+
+
+def llm_clients(s: Settings, client: Optional[httpx.Client] = None) -> tuple[LLMClient, LLMClient]:
+    """The vision model client and the text client for Thai fixes (the same one unless text_model is set)."""
+    cfg = LLMConfig(s.llm_endpoint, s.llm_api_key, s.vlm_model, s.llm_timeout_sec, s.llm_retries, s.max_tokens,
+                    s.temperature, s.top_p, s.top_k, s.presence_penalty)
+    vlm = LLMClient(cfg, client)
+    if not s.text_model or s.text_model == s.vlm_model:
+        return vlm, vlm
+    return vlm, LLMClient(dataclasses.replace(cfg, model=s.text_model), client)
+
+
+def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Client] = None) -> WriteResult:
+    """Stages 6-7 on a plan: candidate lines for every slot, Thai checked."""
+    s = s or Settings.from_env()
+    vlm, text = llm_clients(s, client)
+    t0 = time.perf_counter()
+    res = write(p.slots, p.grids, p.transcript, s, vlm, text)
+    p.seconds["write"] = round(time.perf_counter() - t0, 3)
+    log.info("write: %d candidates, %d slots skipped, Thai check %s, %d calls, $%.4f", len(res.candidates),
+             len(res.skipped), res.thai_check, res.usage.calls, res.usage.cost_usd)
+    return res
+
+
+def write_candidates(res: WriteResult, out: str | Path) -> Path:
+    out = Path(out)
+    body = {"candidates": [asdict(c) for c in res.candidates.values()], "skipped": res.skipped,
+            "thai_check": res.thai_check, "usage": asdict(res.usage), "errors": res.errors,
+            "characters": res.characters}
+    out.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
