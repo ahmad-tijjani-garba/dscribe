@@ -51,7 +51,7 @@ to read each line with the given voice and speed, starting at `start`. No reply 
 
 The `tts` block says which voice and settings the timing was measured with: engine, voice, sample rate,
 `noise_w_scale`, `max_speed`. With the same voice and settings, the funders' TTS produces the same lengths.
-`noise_w_scale = 0` makes the lengths repeatable from run to run; this still has to be tested. If the funders use a
+`noise_w_scale = 0` makes the lengths repeatable from run to run (confirmed on LANTA). Note that speed-up shortens less than its factor: 1.15 makes a line about 6 % shorter, not 13 %. If the funders use a
 different voice or engine, lengths can differ. In that case we can also return our own audio file for each line.
 
 Other parts of the output:

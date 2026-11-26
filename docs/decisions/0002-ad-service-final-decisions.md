@@ -57,7 +57,8 @@
     - VachanaTTS: voice files `VIZINTZOR/VachanaTTS` (MIT, 63.5 MB each, ONNX, CPU only, 22,050 Hz); speed control
       via `speed` (length_scale = 1/speed).
     - We keep one voice (default `th_f_1`) in the container.
-    - `noise_w_scale = 0` should make lengths repeatable (to be tested).
+    - `noise_w_scale = 0` makes lengths repeatable (confirmed on LANTA, 2026-11-26). Speed 1.15 makes a line only
+      about 6 % shorter, so every speed is measured, never computed.
 
     **To check:**
     - **Licence:** the `vachanatts` code package (PyPI 0.0.7, GitHub VYNCX/VachanaTTS2) declares no licence, and
