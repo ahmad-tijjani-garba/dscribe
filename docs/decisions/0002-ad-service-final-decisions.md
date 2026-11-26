@@ -2,23 +2,23 @@
 
 | | |
 |---|---|
-| **Status** | Agreed by Ahmad, 2026-11-26. Coding not started. |
-| **Based on** | The funders' DScribe architecture and their integration message (2026-11-26), the supervisor's microservices tasks, the one-model test on LANTA, and [Decision 0001](0001-ad-model-qwen3.8-27b.md) (model choice) |
+| **Status** | Agreed by CODIA-Lab-KMUTT, 2026-11-26. Coding not started. |
+| **Based on** | NBTC's DScribe architecture and their integration message (2026-11-26), the supervisor's microservices tasks, the one-model test on LANTA, and [Decision 0001](0001-ad-model-qwen3.8-27b.md) (model choice) |
 | **Data formats** | [`../contracts/`](../contracts/README.md): example transcript in, AD out, Replicate request |
 
 ## Decided
 
 ### Scope
-1. **We build only the AD generation step.** VAD, ASR, TTS and the model run outside our system, owned by the funders
+1. **We build only the AD generation step.** VAD, ASR, TTS and the model run outside our system, owned by NBTC
    or OpenRouter.
-2. **Input:** a signed S3 link to the video (720p H.264 MP4; 480p minimum) and a link to the funders' transcript
+2. **Input:** a signed S3 link to the video (720p H.264 MP4; 480p minimum) and a link to NBTC's transcript
    JSON (`dscribe.asr/v1`), with VAD already applied.
 3. **Output:** narration JSON (`dscribe.ad/v1`) in the same shape as the transcript. Each segment has `start`, `end`,
    `max_seconds`, `text` (Thai), `text_en`, `est_seconds`, `max_speed`, `priority`. The output also includes
    `skipped_gaps`, `shots`, `scenes` and `meta`.
 
 ### Model
-4. **Qwen3.8-27B through OpenRouter**, using the funders' key ($30 starting credit). Thinking is turned off. One model writes
+4. **Qwen3.8-27B through OpenRouter**, using NBTC's key ($30 starting credit). Thinking is turned off. One model writes
    both English and Thai. Reasons are in [Decision 0001](0001-ad-model-qwen3.8-27b.md).
 5. **The model is a setting**, not hard-coded (endpoint + model name), so another OpenRouter or vLLM model can be used
    later without code changes.
@@ -42,13 +42,13 @@
     The NBTC (กสทช.) AD guidelines are added as prompt rules and as code checks where they can be checked.
 11. **Thai is the main language** (`text`). Every line must pass a Thai-script-only check, with up to 3 retries, and fit
     its pause. English is provided alongside (`text_en`).
-12. **Our own TTS decides the timing; the funders' TTS only reads it out** (changed 2026-11-26).
+12. **Our own TTS decides the timing; NBTC's TTS only reads it out** (changed 2026-11-26).
     - Our service runs VachanaTTS (through PyThaiTTS) on the CPU to **measure** every Thai line.
     - Lines are shortened, or sped up to at most 1.15×, until the measured audio fits the pause.
     - The measured lengths go into the WWH scheduler (it accepts measured durations in place of word counts), so
       placement is exact.
     - The output gives each line's final `speed` and `tts_seconds`, plus the voice and settings used (`tts` block).
-    - The funders' TTS reads each line with the same voice and speed. No reply or second round is needed.
+    - NBTC's TTS reads each line with the same voice and speed. No reply or second round is needed.
 
     **Why:** one pass instead of a back-and-forth between our service and their TTS, and the fit is guaranteed by
     real audio, not an estimate.
@@ -63,15 +63,15 @@
     **To check:**
     - **Licence:** the `vachanatts` code package (PyPI 0.0.7, GitHub VYNCX/VachanaTTS2) declares no licence, and
       its code is based on Piper (GPL). The voice files themselves are MIT.
-    - **Funders' request:** they asked for TTS to be removed from the container. Tell them this small TTS is kept
+    - **NBTC's request:** they asked for TTS to be removed from the container. Tell them this small TTS is kept
       only to measure and fit timing; their TTS still produces the final audio.
-    - **Same engine:** if the funders use a different engine or voice, lengths may differ. Fall back to sending our
+    - **Same engine:** if NBTC uses a different engine or voice, lengths may differ. Fall back to sending our
       own audio per line.
     - **English:** `text_en` has no measured timing, since VachanaTTS is Thai only.
 
 ### Delivery
 13. **Replicate:** a new, lean, **CPU-only** model (no models inside), built from the **private** GitHub repo
-    `ahmad-tijjani-garba/dscribe` through Replicate's GitHub connection. Inputs: `video_url`, `asr_url`,
+    `dscribe` through Replicate's GitHub connection. Inputs: `video_url`, `asr_url`,
     `languages`, `density`, `voice`, `openrouter_api_key` (secret). Returns `dscribe.ad/v1` JSON.
 14. **Where the work happens:**
     - in the `dscribe` repo, as its own package (`dscribe_ad`); code reused from avdesc is copied and trimmed;
@@ -84,12 +84,12 @@
 | Item | Waiting on |
 |---|---|
 | ~~One step or two steps~~ | **Decided 2026-11-26: one step.** C had the best wording, was fastest and used about half the output tokens (table below). |
-| Dialogue language; narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | The funders (see [`../contracts/README.md`](../contracts/README.md)) |
+| Dialogue language; narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | NBTC (see [`../contracts/README.md`](../contracts/README.md)) |
 | ~~NBTC guideline document~~ | **Received 2026-11-26** and applied: prompt rules + code checks, mapped clause by clause in [`../nbtc/README.md`](../nbtc/README.md). |
 | WWH scheduler: decided, copy the file only (done in the avdesc fork; goes into `dscribe_ad` unchanged) | Done |
-| Evaluation on REFRAMED validation clips: AD quality with the official scorer, Thai pass rate, speed. Uses part of the $30, and research clips' frames go to OpenRouter. | Ahmad's OK |
+| Evaluation on REFRAMED validation clips: AD quality with the official scorer, Thai pass rate, speed. Uses part of the $30, and research clips' frames go to OpenRouter. | CODIA-Lab-KMUTT's OK |
 | Whether the cluster's compute nodes can reach OpenRouter | Checked when coding starts |
-| A Thai speaker reviews the example Thai text before it goes to the funders | Ahmad |
+| A Thai speaker reviews the example Thai text before it goes to NBTC | CODIA-Lab-KMUTT |
 
 ## One-model test so far (10 REFRAMED validation clips, Qwen3-VL-32B on Ollama)
 

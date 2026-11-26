@@ -1,6 +1,6 @@
 # DScribe ↔ AD generation: data formats (draft v1, 2026-11-26)
 
-These are example files for the funders' integration. The content is invented: a short café scene in Thai. Times are
+These are example files for NBTC's integration. The content is invented: a short café scene in Thai. Times are
 in **seconds from the start of the video** (decimal numbers). All text is UTF-8.
 
 | File | Direction | What it is |
@@ -33,7 +33,7 @@ replies. If VAD missed speech, narration could be placed over it.
 It has the same shape as the transcript: a `segments` list with `id`, `start`, `end`, `text`. TTS can read it the same way.
 
 **The timing is final.** Our service runs its own copy of the same Thai voice (VachanaTTS through PyThaiTTS) to
-measure every line. Lines are shortened or sped up until the measured audio fits the pause. The funders' TTS only has
+measure every line. Lines are shortened or sped up until the measured audio fits the pause. NBTC's TTS only has
 to read each line with the given voice and speed, starting at `start`. No reply or second round is needed.
 
 | Field | Meaning for TTS |
@@ -50,8 +50,8 @@ to read each line with the given voice and speed, starting at `start`. No reply 
 | `shot_ids` | Shots the narration describes (from `shots`) |
 
 The `tts` block says which voice and settings the timing was measured with: engine, voice, sample rate,
-`noise_w_scale`, `max_speed`. With the same voice and settings, the funders' TTS produces the same lengths.
-`noise_w_scale = 0` makes the lengths repeatable from run to run (confirmed on LANTA). Note that speed-up shortens less than its factor: 1.15 makes a line about 6 % shorter, not 13 %. If the funders use a
+`noise_w_scale`, `max_speed`. With the same voice and settings, NBTC's TTS produces the same lengths.
+`noise_w_scale = 0` makes the lengths repeatable from run to run (confirmed on LANTA). Note that speed-up shortens less than its factor: 1.15 makes a line about 6 % shorter, not 13 %. If NBTC uses a
 different voice or engine, lengths can differ. In that case we can also return our own audio file for each line.
 
 Other parts of the output:
@@ -68,7 +68,7 @@ Other parts of the output:
 
 Returns the `dscribe.ad/v1` JSON.
 
-## Questions back to the funders
+## Questions back to NBTC
 1. Is the dialogue Thai, English, or mixed?
 2. Narration in Thai only, or Thai + English?
 3. Will your TTS use VachanaTTS (PyThaiTTS) with the voice and speed we send? Then our measured timing carries over exactly.

@@ -2,6 +2,8 @@
 
 Timed audio description (AD) for blind and low-vision viewers, as one worker in the DScribe system.
 
+**Authors:** CODIA-Lab-KMUTT. **Funder:** NBTC (National Broadcasting and Telecommunications Commission, Thailand; กสทช.).
+
 **In:** a video link and its transcript (VAD + ASR already done).
 **Out:** Thai narration (English alongside), placed in the pauses between dialogue. Every line has already been
 measured with the Thai voice the downstream TTS uses, so the TTS only reads it as given.
