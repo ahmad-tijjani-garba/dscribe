@@ -1,0 +1,9 @@
+{
+  "input": {
+    "video_url": "https://<bucket>.s3.<region>.amazonaws.com/videos/demo-cafe-001_720p.mp4?X-Amz-Signature=...",
+    "asr_url": "https://<bucket>.s3.<region>.amazonaws.com/asr/demo-cafe-001.json?X-Amz-Signature=...",
+    "languages": "th,en",
+    "density": "standard",
+    "openrouter_api_key": "<secret: set by the caller, never stored in the repo or the image>"
+  }
+}

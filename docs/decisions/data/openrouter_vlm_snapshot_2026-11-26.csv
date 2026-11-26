@@ -1,0 +1,22 @@
+model,open_weights,licence,hf_id,speed_tok_s_providers,latency_s_providers,input_usd_per_M,output_usd_per_M,mmmu_pro_nonthinking,mmmu_pro_thinking,note
+qwen/qwen3.8-27b,yes,apache-2.0,Qwen/Qwen3.8-27B,74-179 (best P50 333),0.26-1.36,0.04-0.45,1.25-3.00,73.8,74.2,chosen
+qwen/qwen3.5-122b-a10b,yes,,Qwen/Qwen3.5-122B-A10B,61-69,0.59-0.79,0.26,2.08,70.3,75.0,
+qwen/qwen3.5-397b-a17b,yes,,Qwen/Qwen3.5-397B-A17B,33-44,0.44-2.93,0.36-0.75,2.34-4.50,52.7,77.3,
+qwen/qwen3.6-35b-a3b,yes,apache-2.0,Qwen/Qwen3.6-35B-A3B,16-54,0.40-6.91,0.05-0.24,0.70-1.80,71.0,75.0,
+qwen/qwen3.6-27b,yes,,Qwen/Qwen3.6-27B,25-60,0.40-4.60,0.25-0.60,2.00-6.00,71.7,74.6,
+qwen/qwen3.5-35b-a3b,yes,,Qwen/Qwen3.5-35B-A3B,61-153,0.50-1.21,0.07-0.24,0.75-1.80,69.2,72.7,
+qwen/qwen3.5-27b,yes,,Qwen/Qwen3.5-27B,24-46,0.38-5.49,0.20-0.39,1.56-3.90,70.0,75.0,
+qwen/qwen3-vl-235b-a22b-instruct,yes,,Qwen/Qwen3-VL-235B-A22B-Instruct,8-39,0.87-2.29,0.20-0.21,0.88-1.90,67.6,,same family as v0.5 observer
+qwen/qwen3-vl-30b-a3b-instruct,yes,,Qwen/Qwen3-VL-30B-A3B-Instruct,7-16,0.83-2.29,0.15-0.29,0.60-1.00,62.1,,
+qwen/qwen3-vl-8b-instruct,yes,,Qwen/Qwen3-VL-8B-Instruct,68,0.51,0.25,0.75,47.3,,base of main project LoRA
+qwen/qwen3.7-flash,no,,,69-77,0.64-3.61,0.03,0.13,,,Alibaba API only
+qwen/qwen3.8-flash,no,,,36-69,0.82-2.12,0.15,0.47-0.50,78.6,,Alibaba API only
+qwen/qwen3.7-plus,no,,,49-53,1.29-1.32,0.32,1.28,80.5,,Alibaba API only
+qwen/qwen3.6-plus,no,,,47,1.06,0.33,1.95,78.0,,Alibaba API only
+qwen/qwen3.6-flash,no,,,83,0.56,0.19,1.12,,,Alibaba API only
+qwen/qwen4-max,no,,,70,1.76,1.43,4.28,,,Alibaba API only
+nvidia/nemotron-3.5-super-vl,yes,,nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16,172-472,0.35-1.20,0.06-0.15,0.35-0.50,,,not Qwen
+google/gemma-4-31b-it,yes,,google/gemma-4-31B-it,36-144,0.28-2.58,0.10-0.75,0.10-1.15,70.3,73.4,not Qwen
+google/gemma-4-26b-a4b-it,yes,,google/gemma-4-26B-A4B-it,46-102,0.29-0.74,0.04-0.20,0.16-0.72,66.7,69.2,not Qwen
+z-ai/glm-4.6v,yes,,,23,3.01,0.30,0.90,42.2,48.6,not Qwen
+qwen/qwen3-32b,yes,,Qwen/Qwen3-32B,13-28,0.58-1.16,0.06-0.14,0.22-0.57,,,text only; v0.5 Thai translator

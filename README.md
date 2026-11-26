@@ -1,0 +1,23 @@
+# DScribe AD generation service
+
+Timed audio description (AD) for blind and low-vision viewers, as one worker in the DScribe system.
+
+**In:** a video link and its transcript (VAD + ASR already done).
+**Out:** Thai narration (English alongside), placed in the pauses between dialogue. Every line has already been
+measured with the Thai voice the downstream TTS uses, so the TTS only reads it as given.
+
+```
+transcript + video ─► shots ─► pauses ─► frames ─► Qwen3.8-27B (OpenRouter) ─► Thai check
+                    ─► VachanaTTS length measurement ─► WWH scheduler ─► fit check ─► AD JSON
+```
+
+**Status:** design (2026-11-26). Code not started.
+
+| Document | |
+|---|---|
+| [docs/DESIGN.md](docs/DESIGN.md) | System design: interfaces, pipeline stages, rules, model access, layout, packaging, tests, milestones |
+| [docs/contracts/](docs/contracts/README.md) | Data formats with examples: transcript in, AD out, Replicate request |
+| [docs/decisions/](docs/decisions/) | Why Qwen3.8-27B; the final decisions before coding |
+
+**Deployment:** a CPU-only Replicate model built from this private repo. The OpenRouter key is a secret input
+and is never stored in the code, the image or this repository.

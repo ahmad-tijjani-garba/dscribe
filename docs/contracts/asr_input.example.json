@@ -1,0 +1,45 @@
+{
+  "schema": "dscribe.asr/v1",
+  "video_id": "demo-cafe-001",
+  "language": "th",
+  "duration": 36.0,
+  "segments": [
+    {
+      "id": 1,
+      "start": 4.10,
+      "end": 6.40,
+      "text": "ขอโทษนะคะ ที่นี่มีคนนั่งไหมคะ",
+      "speaker": "SPEAKER_1",
+      "words": [
+        { "start": 4.10, "end": 4.85, "word": "ขอโทษ" },
+        { "start": 4.85, "end": 5.10, "word": "นะคะ" },
+        { "start": 5.25, "end": 5.60, "word": "ที่นี่" },
+        { "start": 5.60, "end": 5.75, "word": "มี" },
+        { "start": 5.75, "end": 5.95, "word": "คน" },
+        { "start": 5.95, "end": 6.15, "word": "นั่ง" },
+        { "start": 6.15, "end": 6.40, "word": "ไหมคะ" }
+      ]
+    },
+    {
+      "id": 2,
+      "start": 7.00,
+      "end": 8.20,
+      "text": "ไม่มีครับ เชิญเลย",
+      "speaker": "SPEAKER_2"
+    },
+    {
+      "id": 3,
+      "start": 15.50,
+      "end": 19.30,
+      "text": "ฝนตกหนักแบบนี้ ไม่คิดว่าจะมีใครมานะ",
+      "speaker": "SPEAKER_2"
+    },
+    {
+      "id": 4,
+      "start": 27.00,
+      "end": 30.20,
+      "text": "จริงๆ ฉันมาหาคุณค่ะ",
+      "speaker": "SPEAKER_1"
+    }
+  ]
+}

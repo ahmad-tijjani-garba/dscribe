@@ -1,0 +1,103 @@
+# Decision 0002: AD generation service, final decisions before coding
+
+| | |
+|---|---|
+| **Status** | Agreed by Ahmad, 2026-11-26. Coding not started. |
+| **Based on** | The funders' DScribe architecture and their integration message (2026-11-26), the supervisor's microservices tasks, the one-model test on LANTA, and [Decision 0001](0001-ad-model-qwen3.8-27b.md) (model choice) |
+| **Data formats** | [`../contracts/`](../contracts/README.md): example transcript in, AD out, Replicate request |
+
+## Decided
+
+### Scope
+1. **We build only the AD generation step.** VAD, ASR, TTS and the model run outside our system, owned by the funders
+   or OpenRouter.
+2. **Input:** a signed S3 link to the video (720p H.264 MP4; 480p minimum) and a link to the funders' transcript
+   JSON (`dscribe.asr/v1`), with VAD already applied.
+3. **Output:** narration JSON (`dscribe.ad/v1`) in the same shape as the transcript. Each segment has `start`, `end`,
+   `max_seconds`, `text` (Thai), `text_en`, `est_seconds`, `max_speed`, `priority`. The output also includes
+   `skipped_gaps`, `shots`, `scenes` and `meta`.
+
+### Model
+4. **Qwen3.8-27B through OpenRouter**, using the funders' key ($30 starting credit). Thinking is turned off. One model writes
+   both English and Thai. Reasons are in [Decision 0001](0001-ad-model-qwen3.8-27b.md).
+5. **The model is a setting**, not hard-coded (endpoint + model name), so another OpenRouter or vLLM model can be used
+   later without code changes.
+6. **The key is a secret input** on each request. It never goes into the code, the container image or the public repo.
+   Only OpenRouter providers that do not keep or train on data are used.
+
+### Pipeline
+7. **Pauses** are the gaps between transcript segments, with a safety margin of about 0.25 s at each end. Pauses too short to
+   narrate are skipped and listed in `skipped_gaps` with the reason.
+8. **Scene detection:** PySceneDetect ContentDetector, threshold 27. Pauses are split at shot cuts. Shots and scenes go
+   into the output.
+9. **Writing:** the model looks at frame grids from each pause and writes the narration.
+10. **Rules after writing, in code:**
+    - never over dialogue;
+    - must fit the pause;
+    - importance / priority;
+    - spacing;
+    - density;
+    - shortening until it fits.
+
+    The NBTC (กสทช.) AD guidelines are added as prompt rules and as code checks where they can be checked.
+11. **Thai is the main language** (`text`). Every line must pass a Thai-script-only check, with up to 3 retries, and fit
+    its pause. English is provided alongside (`text_en`).
+12. **Our own TTS decides the timing; the funders' TTS only reads it out** (changed 2026-11-26).
+    - Our service runs VachanaTTS (through PyThaiTTS) on the CPU to **measure** every Thai line.
+    - Lines are shortened, or sped up to at most 1.15×, until the measured audio fits the pause.
+    - The measured lengths go into the WWH scheduler (it accepts measured durations in place of word counts), so
+      placement is exact.
+    - The output gives each line's final `speed` and `tts_seconds`, plus the voice and settings used (`tts` block).
+    - The funders' TTS reads each line with the same voice and speed. No reply or second round is needed.
+
+    **Why:** one pass instead of a back-and-forth between our service and their TTS, and the fit is guaranteed by
+    real audio, not an estimate.
+
+    **Details:**
+    - VachanaTTS: voice files `VIZINTZOR/VachanaTTS` (MIT, 63.5 MB each, ONNX, CPU only, 22,050 Hz); speed control
+      via `speed` (length_scale = 1/speed).
+    - We keep one voice (default `th_f_1`) in the container.
+    - `noise_w_scale = 0` should make lengths repeatable (to be tested).
+
+    **To check:**
+    - **Licence:** the `vachanatts` code package (PyPI 0.0.7, GitHub VYNCX/VachanaTTS2) declares no licence, and
+      its code is based on Piper (GPL). The voice files themselves are MIT.
+    - **Funders' request:** they asked for TTS to be removed from the container. Tell them this small TTS is kept
+      only to measure and fit timing; their TTS still produces the final audio.
+    - **Same engine:** if the funders use a different engine or voice, lengths may differ. Fall back to sending our
+      own audio per line.
+    - **English:** `text_en` has no measured timing, since VachanaTTS is Thai only.
+
+### Delivery
+13. **Replicate:** a new, lean, **CPU-only** model (no models inside), built from the **private** GitHub repo
+    `ahmad-tijjani-garba/dscribe` through Replicate's GitHub connection. Inputs: `video_url`, `asr_url`,
+    `languages`, `density`, `voice`, `openrouter_api_key` (secret). Returns `dscribe.ad/v1` JSON.
+14. **Where the work happens:**
+    - in the `dscribe` repo, as its own package (`dscribe_ad`); code reused from avdesc is copied and trimmed;
+    - the avdesc research project is not changed;
+    - tests run on the HPC cluster, not the office PC;
+    - every version is saved as an isolated bundle (code, results, raw outputs, manifest).
+
+## Still open
+
+| Item | Waiting on |
+|---|---|
+| One step per pause (model writes straight from the frames) or two steps (describe first, then write) | The one-step (C) re-run. If it's a tie, pick one step: simpler, and the main project's best model also worked that way. |
+| Dialogue language; narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | The funders (see [`../contracts/README.md`](../contracts/README.md)) |
+| NBTC guideline document | Ahmad. Until then the NBTC rules are a placeholder. |
+| WWH scheduler: decided, copy the file only (done in the avdesc fork; goes into `dscribe_ad` unchanged) | Done |
+| Evaluation on REFRAMED validation clips: AD quality with the official scorer, Thai pass rate, speed. Uses part of the $30, and research clips' frames go to OpenRouter. | Ahmad's OK |
+| Whether the cluster's compute nodes can reach OpenRouter | Checked when coding starts |
+| A Thai speaker reviews the example Thai text before it goes to the funders | Ahmad |
+
+## One-model test so far (10 REFRAMED validation clips, Qwen3-VL-32B on Ollama)
+
+| | A: two models | B: one model, two steps | C: one model, one step |
+|---|---|---|---|
+| Model loads into the GPU | ~38 (swapping) | 1 | 1 |
+| Oracle ROUGE-L / CIDEr | 0.059 / 0.053 | 0.082 / 0.065 | re-running |
+| Free-running timing F1@0.3 / CIDEr | 0.284 / 0.088 | 0.352 / 0.102 | re-running |
+| Seconds per video-minute (oracle / free-running) | 114 / 101 | ~99 / 94 | re-running |
+
+With 10 clips the run-to-run noise is large, so B vs A counts as a tie in favour of the simpler one-model setup.
+These are the fork's own metrics, not the official REFRAMED scorer.

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.cache/
+.cog/
+# media, model files, outputs: never commit
+*.mp4
+*.mkv
+*.mov
+*.wav
+*.onnx
+outputs/
+cache/
+# secrets
+.env
+*.key

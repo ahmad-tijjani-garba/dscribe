@@ -1,0 +1,95 @@
+{
+  "schema": "dscribe.ad/v1",
+  "video_id": "demo-cafe-001",
+  "source_asr_schema": "dscribe.asr/v1",
+  "language": "th",
+  "languages": ["th", "en"],
+  "duration": 36.0,
+  "tts": {
+    "engine": "pythaitts/vachana",
+    "engine_version": "pythaitts 1.0.0, vachanatts 0.0.7",
+    "voice": "th_f_1",
+    "sample_rate": 22050,
+    "noise_scale": 0.667,
+    "noise_w_scale": 0.0,
+    "max_speed": 1.15,
+    "timing_decided_by": "ad_service"
+  },
+  "segments": [
+    {
+      "id": 1,
+      "start": 0.30,
+      "end": 3.85,
+      "max_seconds": 3.55,
+      "text": "ฝนสาดกระจกร้านกาแฟยามค่ำคืน",
+      "text_en": "Rain streaks a café window at night.",
+      "speed": 1.00,
+      "tts_seconds": 2.31,
+      "priority": "high",
+      "between_asr": [null, 1],
+      "shot_ids": [1]
+    },
+    {
+      "id": 2,
+      "start": 8.45,
+      "end": 15.25,
+      "max_seconds": 6.80,
+      "text": "หญิงสาวในเสื้อกันฝนสีเหลืองที่เปียกชุ่ม นั่งลงตรงข้ามชายสูงวัย เขาปิดสมุดบันทึก",
+      "text_en": "A young woman in a wet yellow raincoat sits down opposite an older man. He closes his notebook.",
+      "speed": 1.08,
+      "tts_seconds": 6.62,
+      "priority": "high",
+      "between_asr": [2, 3],
+      "shot_ids": [2, 3]
+    },
+    {
+      "id": 3,
+      "start": 19.55,
+      "end": 26.75,
+      "max_seconds": 7.20,
+      "text": "เธอเลื่อนรูปถ่ายเก่าซีดข้ามโต๊ะ เขาจ้องมองรูปนั้นนิ่ง",
+      "text_en": "She slides a faded photograph across the table. He stares at it.",
+      "speed": 1.00,
+      "tts_seconds": 4.48,
+      "priority": "high",
+      "between_asr": [3, 4],
+      "shot_ids": [4, 5]
+    },
+    {
+      "id": 4,
+      "start": 30.45,
+      "end": 35.80,
+      "max_seconds": 5.35,
+      "text": "มือของเขาสั่น เขาเงยหน้ามองเธอ",
+      "text_en": "His hand trembles. He looks up at her.",
+      "speed": 1.00,
+      "tts_seconds": 2.71,
+      "priority": "medium",
+      "between_asr": [4, null],
+      "shot_ids": [6]
+    }
+  ],
+  "skipped_gaps": [
+    { "start": 6.40, "end": 7.00, "reason": "too_short" }
+  ],
+  "shots": [
+    { "id": 1, "start": 0.00, "end": 4.00 },
+    { "id": 2, "start": 4.00, "end": 11.20 },
+    { "id": 3, "start": 11.20, "end": 19.40 },
+    { "id": 4, "start": 19.40, "end": 23.10 },
+    { "id": 5, "start": 23.10, "end": 30.30 },
+    { "id": 6, "start": 30.30, "end": 36.00 }
+  ],
+  "scenes": [
+    { "id": 1, "start": 0.00, "end": 36.00, "shot_ids": [1, 2, 3, 4, 5, 6] }
+  ],
+  "meta": {
+    "model": "qwen/qwen3.8-27b",
+    "rules": "avdesc-rules+wwh+nbtc-draft",
+    "prompt_version": "2026-11-26",
+    "thai_check": { "passed": 4, "retried": 1, "failed": 0 },
+    "tts_fit": { "fitted": 4, "shortened": 1, "sped_up": 1, "dropped": 0 },
+    "processing_seconds": 48.2,
+    "llm_cost_usd": 0.0031
+  }
+}
