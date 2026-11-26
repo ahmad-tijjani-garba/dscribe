@@ -29,7 +29,7 @@ received 2026-11-26.
 
 | Clause | How it is applied |
 |---|---|
-| Titles and credits | **Prompt:** read important on-screen text exactly; for credits, only the main information. |
+| Titles and credits | **Prompt:** Thai text and numbers read exactly; for credits, only the main information (title, who presents), never the whole card. |
 | Characters: body type, complexion, hair, name, expressions; new important characters | **Prompt**, with 2 "physical characteristics": never mocking or demeaning. |
 | Clothing | **Prompt.** |
 | Positions and movement | **Prompt.** |
@@ -52,7 +52,7 @@ received 2026-11-26.
 | 3.6 Short sentences; conjunctions (ขณะที่) only as needed | **Prompt.** |
 | 3.7 Unknown characters by appearance; once named, "Name, appearance" once, then the name only; one name throughout | **Prompt** + the character list carried between batches. |
 | 3.8 Common vocabulary, consistent level | **Prompt.** |
-| 3.9 Foreign text: Thai translation if there is one, otherwise Thai transliteration | **Prompt.** The standard's written form "นวร์ก (Newark)" is for scripts. Our lines are spoken by TTS and must pass the Thai-script check, so only the Thai form is used. |
+| 3.9 Foreign text: Thai translation if there is one, otherwise Thai transliteration | **Prompt:** ordinary words are translated ("presents" → นำเสนอ); only names, brands and titles are written in Thai letters. The standard's written form "นวร์ก (Newark)" is for scripts; our lines are spoken by TTS and must pass the Thai-script check, so only the Thai form is used. **Code (style):** ordinary English words spelt out in Thai letters as separate words (เดอะ, วิธ, เพรสเซนต์, ครีเอท …) are sent back once more (added 2026-11-26 after the first Replicate runs spelt out "presents" and "created with"). |
 | 3.10 Never "เห็น", "ภาพ", "ปรากฏ" (say "หน้าจอ"); no filmmaking terms; no metaphors, similes, slang, dialect | **Code (style):** เห็น, ภาพ, ปรากฏ. "คำบรรยายใต้ภาพ" (the standard's own phrase for subtitles) is allowed. **Prompt** for the rest. |
 | Subtitles of foreign speech ("ขึ้นคำบรรยายใต้ภาพว่า…", "ข้อความ…") | **Prompt.** |
 | Polite particles (ครับ / ค่ะ) | **Code (style):** not in AD (from avdesc v0.5). |

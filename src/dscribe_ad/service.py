@@ -159,8 +159,8 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-26"
-PROMPT_VERSION = "2026-11-26"
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-26b"     # b: foreign words translated, only names spelt (3.9)
+PROMPT_VERSION = "2026-11-26b"
 
 
 def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,

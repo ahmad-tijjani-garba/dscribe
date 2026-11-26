@@ -20,7 +20,10 @@ NBTC_RULES = [
     "Priorities (1(2), 6.1): first what drives the story (a key object, e.g. a knife in a detective story); then "
     "place and time changes (a new scene: say the new place first; a flashback: \"ย้อนอดีต …\"; time of day: "
     "เช้าตรู่, ยามเย็น, ดึกสงัด); who is speaking or newly present; actions and facial expressions; on-screen text "
-    "(titles, signs, logos, credits, phone numbers), read exactly.",
+    "(titles, signs, logos, credits, phone numbers): Thai text and numbers read exactly, foreign text as in the "
+    "foreign-text rule below.",
+    "Opening titles and credits (6.1, 1(1)): only the main information, such as the title and who presents it, "
+    "within the pause; never the whole credit card word for word.",
     "Do not overload a pause (1(3)): one clear point per line; a short pause gets a short phrase; silence is fine.",
     "Never (6.3): spoil what happens next; explain motives or judge; use filmmaking terms (camera, angle, pan, zoom, "
     "fade, cut, close-up, \"the view widens\": มุมกล้อง, มุมมอง, ซูม, แพน, เฟด, ภาพตัด, ภาพระยะใกล้). Describe the "
@@ -42,9 +45,11 @@ NBTC_RULES = [
     "น้ำตาเอ่อ, น้ำตาริน, โบกมือ, ยื่นมือ, หั่น, สับ. Join two actions with ขณะที่ only when needed.",
     "Words to avoid (3.10): never \"เห็น\", \"ภาพ\" or \"ปรากฏ\"; describe the action directly, or say \"หน้าจอ\" "
     "(\"หน้าจอเปลี่ยนเป็นสีดำ\").",
-    "Foreign text (3.9): use the Thai translation if there is one (Mojave Desert -> ทะเลทรายโมฮาวี), otherwise a "
-    "Thai transliteration (พารากอน); Thai script only, since the line is spoken. Subtitles of foreign speech: "
-    "\"ขึ้นคำบรรยายใต้ภาพว่า …\" or \"ข้อความ …\".",
+    "Foreign text (3.9): translate ordinary words into Thai (\"presents\" -> นำเสนอ, \"directed by\" -> กำกับโดย, "
+    "\"made with\" -> สร้างด้วย, Mojave Desert -> ทะเลทรายโมฮาวี). Write only names, brands and titles in Thai "
+    "letters, with the usual Thai spelling (Paragon -> พารากอน, Netflix -> เน็ตฟลิกซ์). Never spell out ordinary "
+    "English words in Thai letters (not เพรสเซนต์, เดอะ, วิธ). Thai script only, since the line is spoken. Subtitles "
+    "of foreign speech: \"ขึ้นคำบรรยายใต้ภาพว่า …\" or \"ข้อความ …\".",
     "Fit the programme (1(4), genre note): match its tone; what matters depends on the genre (cooking: food and "
     "technique; fashion: clothing and hair).",
 ]
@@ -61,6 +66,11 @@ _FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้อ
            "ภาพตัด", "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์",
            # added after the first LANTA run, where "มุมมองขยายออก" (the view widens) got through
            "มุมมอง", "ภาพขยาย", "ภาพระยะใกล้", "ภาพมุมกว้าง", "มุมกว้าง", "ช็อต")
+# ordinary English words spelt out in Thai letters as separate words (NBTC 3.9 asks for a translation); joined
+# brand names such as เดอะมอลล์ are not separate words, so they are not caught
+_SPELT_ENGLISH = {"เดอะ", "วิธ", "ออฟ", "แอนด์", "ฟรอม", "เพรสเซนต์", "เพรสเซนตส์", "เพรสเซ้นท์", "พรีเซนต์",
+                  "พรีเซนตส์", "ครีเอท", "ครีเอทด์", "ครีเอเต็ด", "ไดเร็คเต็ด", "โปรดิวซ์ด"}
+_WORD_SPLIT = re.compile(r"[\s\"'“”‘’:;,.!?()\[\]…-]+")
 _COMPASS = ("ทิศเหนือ", "ทิศใต้", "ทิศตะวันออก", "ทิศตะวันตก")
 _MIXED_COLOUR = re.compile(r"สี[฀-๿]{1,8}?อม(?:เขียว|ฟ้า|ม่วง|น้ำตาล|ชมพู|แดง|เหลือง|ส้ม|เทา|ดำ|ขาว)|ขี้ม้า")
 _DECIMAL_SIZE = re.compile(r"\d+[.,]\d+\s*(?:มิลลิเมตร|เซนติเมตร|กิโลเมตร|เมตร|กิโลกรัม|กรัม|ฟุต|นิ้ว|ลิตร)")
@@ -85,6 +95,10 @@ def style_problems(text: str) -> list[str]:
         out.append("mixed colour shade (NBTC 2, 6.2: use a common colour, light or dark)")
     if _DECIMAL_SIZE.search(text):
         out.append("exact size with a decimal (NBTC 2, 6.2: round to a whole number)")
+    spelt = sorted({w for w in _WORD_SPLIT.split(text) if w in _SPELT_ENGLISH})
+    if spelt:
+        out.append(f"English word spelt in Thai letters {', '.join(spelt)} (NBTC 3.9: translate it; only names "
+                   f"are written in Thai letters)")
     if text.rstrip(".!?… ").endswith(POLITE_PARTICLES):
         out.append("ends with a polite particle (ครับ/ค่ะ), which AD does not use")
     return out
@@ -95,7 +109,8 @@ def rule_name(message: str) -> str:
     m = re.match(r'uses "([^"]+)"', message)
     if m:
         return m.group(1)
-    for key in ("filmmaking term", "compass direction", "mixed colour", "decimal", "polite particle"):
+    for key in ("filmmaking term", "compass direction", "English word spelt", "mixed colour", "decimal",
+                "polite particle"):
         if key in message:
             return key
     return "other"

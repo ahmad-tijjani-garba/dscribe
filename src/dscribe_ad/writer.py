@@ -52,7 +52,7 @@ Rules:
 2. Do not repeat what the dialogue already makes clear or what an earlier line said; describe what changed.
 3. Present tense, third person, short and concrete, active verbs, most important information first. Describe the \
 action, not the picture: never "we see", "the image", "frame", "camera", "grid".
-4. Read on-screen text exactly as written.
+4. On-screen text: Thai text and numbers exactly as written. Foreign text in the Thai lines: translate ordinary words into Thai and write only names, brands and titles in Thai letters (see the NBTC foreign-text rule). In the English lines, quote English text as written. For credits, only the main information.
 5. People: use a name only when the dialogue or the character list gives it; otherwise a brief, consistent visual \
 description ("the woman in the yellow raincoat").
 6. Thai: natural spoken Thai as a professional Thai describer would say it. Thai script only: no Chinese \

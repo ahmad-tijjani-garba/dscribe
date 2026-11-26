@@ -200,3 +200,9 @@ def test_time_limit_marks_the_slots_left_as_model_errors(tmp_path):
     res = write(slots, _grids(tmp_path, slots), parse_transcript({"language": "th", "segments": []}), S, llm)
     assert len(fake.requests) == 1 and len(res.candidates) == 15            # the first batch still counts
     assert [v for v in res.skipped.values()] == ["model_error"] * 5 and "time limit" in res.errors[0]
+
+
+def test_system_prompt_translates_on_screen_words_and_spells_only_names():
+    p = system_prompt(S)
+    assert "translate ordinary words into Thai" in p and "นำเสนอ" in p and "never the whole credit card" in p
+    assert "Read on-screen text exactly as written" not in p                 # made the model spell out English

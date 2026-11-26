@@ -24,6 +24,8 @@ def test_example_lines_follow_the_standard(contracts_dir):
     ("รถสีเหลืองขี้ม้าจอดอยู่", "mixed colour"),
     ("เชือกยาว 7.3 เมตร", "decimal"),                        # 2, 6.2
     ("เธอยิ้มค่ะ", "polite particle"),
+    ('ขึ้นข้อความว่า "มูลนิธิเบลนเดอร์ เพรสเซนตส์"', "English word spelt"),     # 3.9: translate, not spell
+    ('ขึ้นข้อความ "ครีเอทด์ วิธ เดอะ ฟรี โอเพน โซส โปรแกรม"', "English word spelt"),
 ])
 def test_each_rule_is_caught_and_named(text, key):
     problems = style_problems(text)
@@ -37,6 +39,8 @@ def test_each_rule_is_caught_and_named(text, key):
     "ขึ้นคำบรรยายใต้ภาพว่า ยินดีต้อนรับ",  # the standard's own wording for subtitles
     "เชือกยาว 7 เมตร",
     "ป่านเดินไปที่ตู้สีแดง",              # the standard's own example
+    "มูลนิธิเบลนเดอร์นำเสนอ",             # translated, with only the name in Thai letters (3.9)
+    "เธอเดินเข้าห้างเดอะมอลล์",            # a brand name written as one word is not flagged
     "จี๊ด เด็กหญิงผมเปีย เงยหน้ามองคุณหญิงพรรณราย",
 ])
 def test_allowed_wording_is_not_flagged(text):
