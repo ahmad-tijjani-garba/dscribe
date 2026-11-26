@@ -1,4 +1,4 @@
-# DScribe AD generation service on Replicate (https://cog.run). Authors: CODIA-Lab-KMUTT. Funder: NBTC (กสทช.).
+# DScribe AD generation service on Replicate (https://cog.run). Authors: CODIA-Lab-KMUTT. Funder: NECTEC-A-MED.
 # CPU only: no model weights inside. The vision-language model is called through OpenRouter (the caller's key is a
 # Secret input). Built in: the four VachanaTTS Thai voices (VIZINTZOR/VachanaTTS, MIT, ~64 MB each), used to measure
 # every line so the downstream TTS can read it as given.

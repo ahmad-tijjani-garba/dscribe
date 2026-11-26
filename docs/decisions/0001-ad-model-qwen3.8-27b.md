@@ -10,7 +10,7 @@
 
 ## Context
 
-- NBTC's DScribe design asks for a **Qwen3** model for object recognition and scene description inside the AD generation worker. The supervisor asked for the model to be an **outside service** (one `LLM_ENDPOINT`), and for **one model to do every role** where possible.
+- NECTEC-A-MED's DScribe design asks for a **Qwen3** model for object recognition and scene description inside the AD generation worker. The supervisor asked for the model to be an **outside service** (one `LLM_ENDPOINT`), and for **one model to do every role** where possible.
 - The office PC has no NVIDIA GPU (Intel Iris Xe, 16 GB RAM), so it cannot run a vision model at a useful speed. The model must run elsewhere: on OpenRouter, or on our own GPU server with vLLM.
 - **We dropped the custom fine-tuned model** (the main project's Qwen3-VL-8B + LoRA). It is the best measured system on the REFRAMED test split (CIDEr 29.4, SODA-T 67.1). We dropped it anyway because:
   - OpenRouter cannot host a custom LoRA;
@@ -60,14 +60,14 @@ Use **Qwen3.8-27B** for both AD writing and the Thai version, with thinking turn
 5. **Many providers.** It is hosted by about 22 providers, so OpenRouter can fail over. Uptime was 99.99% and availability 96.83% over 3 days. Nearly all providers support structured (JSON) output, which our editor needs.
 6. **One model for every role.** A single model handles AD writing and Thai translation. This removes model swapping, follows the supervisor's task 2, and matches the one-model test result above.
 7. **Self-hosting is practical.** At 27.8B parameters it should fit **one** 40 GB A100 in fp8 (about 28 GB of weights). This is an estimate, not yet tested. The 122B and 397B models need several GPUs.
-8. **It follows NBTC's requirement** of a Qwen3-family model.
+8. **It follows NECTEC-A-MED's requirement** of a Qwen3-family model.
 
 ## Trade-offs we accept
 
 - **Below the earlier "32B or larger" guideline.** We chose it because the newer generation matches or beats older larger models on vision benchmarks, and its speed matters for a production service.
 - **Not the top benchmark score.** The closed qwen3.7-plus (80.5%) and qwen3.8-flash (78.6%) score higher, but they cannot be self-hosted.
 - **Output price is higher than qwen3.6-35b-a3b** ($1.25–1.50 vs $0.70–0.89 per million). In absolute terms the cost is still negligible.
-- **Not the fastest overall.** NVIDIA's Nemotron 3.5 Super VL is 2–3× faster, but it is not Qwen, which NBTC asked for.
+- **Not the fastest overall.** NVIDIA's Nemotron 3.5 Super VL is 2–3× faster, but it is not Qwen, which NECTEC-A-MED asked for.
 
 ## Still to verify
 
@@ -89,7 +89,7 @@ None of these has been tested yet.
    Recommended non-thinking sampling: temperature 0.7, top_p 0.8, top_k 20, presence_penalty 1.5.
 5. **Data handling.**
    - Use only providers that do not retain or train on data (set in OpenRouter's privacy settings).
-   - Get NBTC's agreement before sending their video frames to an outside provider.
+   - Get NECTEC-A-MED's agreement before sending their video frames to an outside provider.
    - REFRAMED clips are research-only: send them only for evaluation.
 6. **vLLM fit on one A100 40 GB** in fp8, if we self-host.
 

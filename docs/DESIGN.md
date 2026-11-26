@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Design 2026-11-26; pipeline built (M1–M3) with the NBTC rules; Replicate packaging (M4) written (docs/REPLICATE.md). |
 | **Authors** | CODIA-Lab-KMUTT |
-| **Funder** | NBTC: National Broadcasting and Telecommunications Commission, Thailand (กสทช.) |
+| **Funder** | NECTEC-A-MED: the Assistive Technology and Medical Devices Research Group (A-MED) of the National Electronics and Computer Technology Center (NECTEC), National Science and Technology Development Agency (NSTDA), Thailand |
 | **Decisions** | [0001 model choice](decisions/0001-ad-model-qwen3.8-27b.md), [0002 final decisions](decisions/0002-ad-service-final-decisions.md) |
 | **Data formats** | [contracts/](contracts/README.md) |
 
@@ -14,10 +14,10 @@ The service takes a video and its transcript and returns timed audio description
 The timing is final: every Thai line has already been measured with the same voice the downstream TTS uses, so it fits
 its pause.
 
-It is one worker in NBTC's DScribe system:
+It is one worker in NECTEC-A-MED's DScribe system:
 
 ```
- DScribe (NBTC)                            this service                                  DScribe (NBTC)   
+ DScribe (NECTEC-A-MED)                    this service                                  DScribe (NECTEC-A-MED)
 ┌─────────────────┐  video URL (720p) ┌──────────────────────────────────────────┐  AD JSON  ┌──────────────┐
 │ VAD + ASR       │ ────────────────► │ shots → pauses → frames → Qwen3.8-27B    │ ────────► │ TTS (reads   │
 │ (transcript)    │  asr URL (JSON)   │ (OpenRouter) → Thai check → measure with │           │ text + speed │
@@ -26,7 +26,7 @@ It is one worker in NBTC's DScribe system:
 ```
 
 **Not part of this service:**
-- VAD, ASR and the final TTS audio (NBTC runs these);
+- VAD, ASR and the final TTS audio (NECTEC-A-MED runs these);
 - model hosting (OpenRouter);
 - rendering a described video.
 
@@ -176,7 +176,7 @@ no Whisper, Demucs, PyTorch or web app:
 |---|---|
 | Signed URL expired or unreachable | Fail fast with the HTTP status |
 | Transcript not `dscribe.asr/v1` | Fail fast, naming the field that is wrong |
-| Video longer than the limit (to agree with NBTC) | Refuse with a clear message (long films need a job queue, which is phase 2) |
+| Video longer than the limit (to agree with NECTEC-A-MED) | Refuse with a clear message (long films need a job queue, which is phase 2) |
 | OpenRouter error after retries | That batch of slots gets no lines; listed in `meta.errors`, and the rest still returns |
 | Thai line fails the script check 3 times | Dropped, counted in `meta.thai_check.failed` |
 | Line cannot fit even short at 1.15× | Dropped, counted in `meta.tts_fit.dropped` |
@@ -196,7 +196,7 @@ no Whisper, Demucs, PyTorch or web app:
 ## 10. Security, privacy, licences
 
 - **The OpenRouter key:** a secret input only. Not in code, image, logs or the repo.
-- **OpenRouter data:** only providers that do not collect data (`data_collection: deny`). NBTC agreed to use
+- **OpenRouter data:** only providers that do not collect data (`data_collection: deny`). NECTEC-A-MED agreed to use
   OpenRouter.
 - **No test videos or research data in this repo.** Examples are invented. Benchmark clips are research-only and
   stay out.
@@ -218,9 +218,9 @@ no Whisper, Demucs, PyTorch or web app:
 
 | Question | Who |
 |---|---|
-| Is the dialogue Thai, English or mixed? | NBTC |
-| Narration in Thai only, or Thai + English? | NBTC |
-| Will their TTS use VachanaTTS with our voice and speed? Otherwise which engine, or should we send audio? | NBTC |
-| Longest video length? | NBTC |
-| Is the key sent with every request, or set once on the model? | NBTC |
+| Is the dialogue Thai, English or mixed? | NECTEC-A-MED |
+| Narration in Thai only, or Thai + English? | NECTEC-A-MED |
+| Will their TTS use VachanaTTS with our voice and speed? Otherwise which engine, or should we send audio? | NECTEC-A-MED |
+| Longest video length? | NECTEC-A-MED |
+| Is the key sent with every request, or set once on the model? | NECTEC-A-MED |
 | One step or two (stage 6) | One-model comparison |

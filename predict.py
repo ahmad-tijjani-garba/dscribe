@@ -1,6 +1,6 @@
 """Replicate (Cog) entry point for the DScribe AD generation service.
 
-Authors: CODIA-Lab-KMUTT. Funder: NBTC (กสทช.).
+Authors: CODIA-Lab-KMUTT. Funder: NECTEC-A-MED.
 
 In:  a signed link to the video (720p MP4) and a signed link to its transcript (dscribe.asr/v1 JSON).
 Out: ad.json (dscribe.ad/v1): Thai narration (English alongside) placed in the pauses, every line measured with the

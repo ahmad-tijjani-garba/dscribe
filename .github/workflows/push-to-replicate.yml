@@ -1,7 +1,7 @@
 name: Push to Replicate
 
 # Builds the CPU-only Cog image on GitHub's machines and pushes it to your Replicate model.
-# Authors: CODIA-Lab-KMUTT. Funder: NBTC.
+# Authors: CODIA-Lab-KMUTT. Funder: NECTEC-A-MED.
 #
 # Setup once:
 #   1. On replicate.com create a model (private), e.g. <your-replicate-username>/dscribe, hardware: CPU.
