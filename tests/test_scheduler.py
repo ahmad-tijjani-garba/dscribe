@@ -83,8 +83,9 @@ def test_density_cap_drops_the_least_important():
     gaps_ = [(10.0 + 7 * k, 14.0 + 7 * k) for k in range(8)]                  # 8 pauses within 60 s
     gaps, slots = _setup(gaps_, [(a, b, k) for k, (a, b) in enumerate(gaps_)])
     cands = [Candidate(f"s{k + 1:04d}", imps[k], [th(20, chr(0x0E01 + k))], ["x"]) for k in range(8)]
-    res = _run(cands, gaps, slots)
+    res = _run(cands, gaps, slots, s=Settings(max_lines_per_min="standard:6"))
     assert len(res.choices) == 6 and sorted(res.density_dropped) == ["s0002", "s0006"]
+    assert len(_run(cands, gaps, slots).choices) == 8                         # default standard cap is 10
 
 
 def test_scheduler_measures_each_speed_instead_of_dividing():
@@ -120,5 +121,5 @@ def test_english_estimate_and_tokens():
 
 
 def test_lines_per_min_setting():
-    assert Settings(density="sparse").lines_per_min() == 2 and Settings().lines_per_min() == 6
+    assert Settings(density="sparse").lines_per_min() == 3 and Settings().lines_per_min() == 10
     assert Settings.from_env({"AD_WWH_CENTRE": "false"}).wwh_centre is False

@@ -86,10 +86,16 @@ def plan(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Opt
     last_speech = max((b for _, b in transcript.speech()), default=0.0)
     if last_speech > duration + s.duration_tolerance_sec:
         warnings.append(f"transcript has speech at {last_speech:.1f} s, after the video ends ({duration:.1f} s)")
+    speech_sec = sum(b - a for a, b in transcript.speech())
+    if duration > 60 and speech_sec < s.low_speech_share * duration:
+        # narration is placed wherever the transcript says nobody speaks: a transcript that missed the dialogue
+        # (e.g. under loud music) makes narration talk over people
+        warnings.append(f"transcript has only {speech_sec:.0f} s of speech in {duration:.0f} s of video: if the video "
+                        "has dialogue, the transcript probably missed it and narration may cover speech")
     secs["probe"] = time.perf_counter() - t0
 
     t0 = time.perf_counter()
-    shots, scenes = shots_and_scenes(video, duration, s.shot_threshold, s.scene_threshold)   # 3 shots / scenes
+    shots, scenes = shots_and_scenes(video, duration, s.shot_threshold, s.scene_threshold, s.min_scene_sec)   # 3 shots / scenes
     secs["shots"] = time.perf_counter() - t0
 
     t0 = time.perf_counter()

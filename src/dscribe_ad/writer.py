@@ -26,8 +26,9 @@ from .thai import script_problem
 log = logging.getLogger("dscribe_ad.writer")
 
 DENSITY = {
-    "sparse": "Be very selective: roughly 1-2 lines per minute, only what the story cannot do without.",
-    "standard": "Be selective: typically 2-5 lines per minute; give routine actions importance 1.",
+    "sparse": "Be very selective: roughly 2-3 lines per minute, only what the story cannot do without.",
+    "standard": "Typically 6-10 lines per minute, most of them where nobody speaks for a while; give routine actions "
+                "importance 1.",
     "dense": "Fill most slots when there is something useful to say (e.g. silent or very visual content).",
 }
 

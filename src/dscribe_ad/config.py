@@ -19,7 +19,8 @@ class Settings:
     join_speech_sec: float = 0.0      # speech closer than this is treated as one run
     # shots / scenes (stage 3)
     shot_threshold: float = 27.0      # PySceneDetect ContentDetector, per shot
-    scene_threshold: float = 45.0     # coarser pass whose cuts start a new scene (to be tuned)
+    scene_threshold: float = 55.0     # coarser pass whose cuts start a new scene
+    min_scene_sec: float = 8.0        # a scene lasts at least this long (45 with no minimum gave 39 scenes from 41 shots)
     # frames (stage 5)
     frames_per_slot: int = 3
     frame_max_side: int = 512
@@ -30,6 +31,7 @@ class Settings:
     download_timeout_sec: float = 60.0
     # transcript vs video length
     duration_tolerance_sec: float = 2.0
+    low_speech_share: float = 0.05                          # warn when speech covers less than this share of the video
     # model (stage 6): any OpenAI-compatible endpoint; OpenRouter by default
     llm_endpoint: str = "https://openrouter.ai/api/v1"
     llm_api_key: str = field(default="", repr=False)       # never printed
@@ -59,7 +61,8 @@ class Settings:
     max_speed: float = 1.15                                 # largest speed-up offered to the scheduler
     wwh_delta_sec: float = 10.0                             # a line's middle stays within this of its event's middle
     wwh_centre: bool = True                                 # move lines towards their event within their pause
-    max_lines_per_min: str = "sparse:2,standard:6,dense:12" # density cap per 60 s window
+    max_lines_per_min: str = "sparse:3,standard:10,dense:16" # density cap per 60 s window (standard was 6 until the
+                                                            # first LANTA run left long silent stretches nearly empty)
     fit_tolerance_sec: float = 0.05
 
     @classmethod

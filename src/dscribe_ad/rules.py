@@ -23,7 +23,9 @@ NBTC_RULES = [
     "(titles, signs, logos, credits, phone numbers), read exactly.",
     "Do not overload a pause (1(3)): one clear point per line; a short pause gets a short phrase; silence is fine.",
     "Never (6.3): spoil what happens next; explain motives or judge; use filmmaking terms (camera, angle, pan, zoom, "
-    "fade, cut, close-up: มุมกล้อง, ซูม, แพน, เฟด, ภาพตัด). For a dream or memory say \"ในความฝัน …\", \"ในความคิด …\".",
+    "fade, cut, close-up, \"the view widens\": มุมกล้อง, มุมมอง, ซูม, แพน, เฟด, ภาพตัด, ภาพระยะใกล้). Describe the "
+    "thing itself instead (\"ประตูไม้สีเข้ม\", not a close-up of it). For a dream or memory say \"ในความฝัน …\", "
+    "\"ในความคิด …\".",
     "Less necessary (6.2): sizes as round numbers (\"ยาว 7 เมตร\", not 7.3); common colours only (สีแดง, สีเขียว; "
     "light/dark is fine; never mixed shades like สีฟ้าอมเขียว, สีเหลืองขี้ม้า); no difficult words; no familiar "
     "sounds; skin colour, race, religion or cultural background only if the story needs it, and never in a mocking "
@@ -55,13 +57,15 @@ _BANNED_WORDS = {
     "ปรากฏ": "uses \"ปรากฏ\" (NBTC 3.10: describe directly)",
     "กำลัง": "uses \"กำลัง\" (NBTC 3.3: plain present tense, e.g. เดินไป)",
 }
-_FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้องแพน", "กล้องเคลื่อน", "ซูม", "เฟด", "โคลสอัพ", "โคลส-อัพ", "ภาพตัด",
-           "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์")
+_FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้องแพน", "กล้องเคลื่อน", "ซูม", "เฟด", "โคลสอัพ", "โคลส-อัพ", "โคลสอัป",
+           "ภาพตัด", "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์",
+           # added after the first LANTA run, where "มุมมองขยายออก" (the view widens) got through
+           "มุมมอง", "ภาพขยาย", "ภาพระยะใกล้", "ภาพมุมกว้าง", "มุมกว้าง", "ช็อต")
 _COMPASS = ("ทิศเหนือ", "ทิศใต้", "ทิศตะวันออก", "ทิศตะวันตก")
 _MIXED_COLOUR = re.compile(r"สี[฀-๿]{1,8}?อม(?:เขียว|ฟ้า|ม่วง|น้ำตาล|ชมพู|แดง|เหลือง|ส้ม|เทา|ดำ|ขาว)|ขี้ม้า")
 _DECIMAL_SIZE = re.compile(r"\d+[.,]\d+\s*(?:มิลลิเมตร|เซนติเมตร|กิโลเมตร|เมตร|กิโลกรัม|กรัม|ฟุต|นิ้ว|ลิตร)")
 _EN_FLAGS = re.compile(r"\b(?:we (?:can )?see|the (?:image|picture|frame|shot) |camera|zoom|pans?\b|fades?\b|"
-                       r"close-?up|(?:is|are) \w+ing)\b", re.I)
+                       r"close-?up|(?:the )?view (?:widens|narrows|shifts|cuts)|wide shot|(?:is|are) \w+ing)\b", re.I)
 
 
 def style_problems(text: str) -> list[str]:

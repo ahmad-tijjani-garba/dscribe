@@ -43,3 +43,6 @@ def test_scenes_are_runs_of_whole_shots():
     scenes = group_scenes(shots, [5.2])                               # coarse cut near the start of shot 3
     assert [(s.start, s.end, s.shot_ids) for s in scenes] == [(0, 5, [1, 2]), (5, 12, [3, 4])]
     assert len(group_scenes(shots, [7.0])) == 1                       # too far from any shot start: ignored
+    # a scene lasts at least min_scene_sec: the cut at 5 s comes only 5 s after the first scene began
+    assert len(group_scenes(shots, [5.2, 9.1], min_scene_sec=8.0)) == 2
+    assert [s.shot_ids for s in group_scenes(shots, [5.2, 9.1], min_scene_sec=8.0)] == [[1, 2, 3], [4]]

@@ -37,6 +37,13 @@ def test_plan_warns_when_lengths_disagree(tmp_path, video_6s):
     assert p.warnings and "differs" in p.warnings[0] and p.grids == {}
 
 
+def test_warns_when_a_long_video_has_almost_no_speech(tmp_path):
+    video = make_video(tmp_path / "long.mp4", [RED, DARK_GREEN], 35.0, size=(64, 36))            # 70 s
+    asr = _asr(tmp_path, [{"start": 10.0, "end": 11.0, "text": "ก"}])
+    p = plan(video, asr, tmp_path / "work", Settings(), grids=False)
+    assert any("only 1 s of speech" in w for w in p.warnings)
+
+
 def test_cli_plan_and_validate(tmp_path, video_6s, contracts_dir, capsys):
     asr = _asr(tmp_path, [{"start": 2.5, "end": 3.5, "text": "ก"}])
     assert main(["plan", "--video", str(video_6s), "--asr", str(asr), "-o", str(tmp_path / "o")]) == 0

@@ -29,8 +29,10 @@ def as_shots(intervals: list[Interval], duration: float) -> list[Shot]:
     return [Shot(id=k, start=a, end=b) for k, (a, b) in enumerate(intervals, 1)]
 
 
-def group_scenes(shots: list[Shot], coarse_cuts: list[float], snap_sec: float = 0.5) -> list[Scene]:
-    """Scenes as runs of shots: a shot starts a new scene when a coarse cut lies within `snap_sec` of its start."""
+def group_scenes(shots: list[Shot], coarse_cuts: list[float], snap_sec: float = 0.5,
+                 min_scene_sec: float = 0.0) -> list[Scene]:
+    """Scenes as runs of shots: a shot starts a new scene when a coarse cut lies within `snap_sec` of its start and
+    the current scene has lasted at least `min_scene_sec`."""
     if not shots:
         return []
     starts_scene = {shots[0].id}
@@ -40,7 +42,7 @@ def group_scenes(shots: list[Shot], coarse_cuts: list[float], snap_sec: float = 
             starts_scene.add(near.id)
     scenes: list[Scene] = []
     for sh in shots:
-        if sh.id in starts_scene:
+        if sh.id in starts_scene and (not scenes or sh.start - scenes[-1].start >= min_scene_sec):
             scenes.append(Scene(id=len(scenes) + 1, start=sh.start, end=sh.end, shot_ids=[sh.id]))
         else:
             scenes[-1].end = sh.end
@@ -49,7 +51,7 @@ def group_scenes(shots: list[Shot], coarse_cuts: list[float], snap_sec: float = 
 
 
 def shots_and_scenes(video: str | Path, duration: float, shot_threshold: float = 27.0,
-                     scene_threshold: float = 45.0) -> tuple[list[Shot], list[Scene]]:
+                     scene_threshold: float = 55.0, min_scene_sec: float = 8.0) -> tuple[list[Shot], list[Scene]]:
     shots = as_shots(detect_cuts(video, shot_threshold), duration)
     coarse = [a for a, _ in detect_cuts(video, scene_threshold) if a > 0]
-    return shots, group_scenes(shots, coarse)
+    return shots, group_scenes(shots, coarse, min_scene_sec=min_scene_sec)
