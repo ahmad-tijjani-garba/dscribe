@@ -14,7 +14,7 @@ def test_probe(video_6s):
 def test_frames_and_grid(video_6s, tmp_path):
     frames = media.extract_frames(video_6s, [1.0, 3.0, 5.0], max_side=80)
     assert len(frames) == 3 and max(frames[0].shape[:2]) == 80
-    # the frames come from differently coloured shots (BGR: shot 1 is red, shot 2 green)
+    # the frames come from differently coloured shots (BGR: shot 1 is red, shot 2 dark green)
     assert frames[0].mean(axis=(0, 1)).argmax() == 2 and frames[1].mean(axis=(0, 1)).argmax() == 1
     grid = media.make_grid(frames, tmp_path / "g" / "s0001.jpg")
     img = cv2.imread(str(grid))

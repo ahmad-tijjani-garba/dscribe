@@ -4,7 +4,7 @@ from dscribe_ad.cli import main
 from dscribe_ad.config import Settings
 from dscribe_ad.service import plan, write_plan
 
-from conftest import make_video
+from conftest import DARK_GREEN, DARK_RED, LIGHT_GREY, RED, make_video
 
 
 def _asr(tmp_path, segments, duration=None):
@@ -17,7 +17,7 @@ def _asr(tmp_path, segments, duration=None):
 
 
 def test_plan_end_to_end(tmp_path):
-    video = make_video(tmp_path / "v.mp4", [(0, 0, 200), (0, 200, 0), (200, 0, 0), (200, 200, 0)], 3.0)   # 12 s
+    video = make_video(tmp_path / "v.mp4", [RED, DARK_GREEN, LIGHT_GREY, DARK_RED], 3.0)   # 12 s, cuts at 3, 6, 9 s
     asr = _asr(tmp_path, [{"start": 4.0, "end": 5.5, "text": "สวัสดีค่ะ"}], duration=12.0)
     p = plan(video, asr, tmp_path / "work", Settings())
     assert [round(s.start) for s in p.shots] == [0, 3, 6, 9]

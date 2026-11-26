@@ -29,7 +29,12 @@ def make_video(path: Path, colours: list[tuple[int, int, int]], seconds_each: fl
     return path
 
 
+# BGR shot colours that differ in brightness as well as hue: PySceneDetect's ContentDetector averages the hue,
+# saturation and brightness changes, so two equally bright colours (e.g. red -> green) score only ~20, below 27.
+RED, DARK_GREEN, LIGHT_GREY, DARK_RED = (0, 0, 200), (0, 60, 0), (220, 220, 220), (0, 0, 40)
+
+
 @pytest.fixture
 def video_6s(tmp_path) -> Path:
     """6 s, three 2-second shots (cuts at 2 s and 4 s)."""
-    return make_video(tmp_path / "v.mp4", [(0, 0, 200), (0, 200, 0), (200, 0, 0)], 2.0)
+    return make_video(tmp_path / "v.mp4", [RED, DARK_GREEN, LIGHT_GREY], 2.0)
