@@ -11,13 +11,16 @@ transcript + video ─► shots ─► pauses ─► frames ─► Qwen3.8-27B (
                     ─► VachanaTTS length measurement ─► WWH scheduler ─► fit check ─► AD JSON
 ```
 
-**Status:** design (2026-11-26). Code not started.
+**Status (2026-11-26):** the whole pipeline is written and tested with a fake model (M1–M3), with the NBTC rules
+applied. `dscribe-ad run --video … --asr … -o out/` writes `ad.json`. Not yet done: a run with the real model
+(needs the OpenRouter key) and the Replicate packaging (M4).
 
 | Document | |
 |---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | System design: interfaces, pipeline stages, rules, model access, layout, packaging, tests, milestones |
 | [docs/contracts/](docs/contracts/README.md) | Data formats with examples: transcript in, AD out, Replicate request |
 | [docs/decisions/](docs/decisions/) | Why Qwen3.8-27B; the final decisions before coding |
+| [docs/nbtc/](docs/nbtc/README.md) | The NBTC (กสทช.) AD standard (Thai + English) and how each clause is applied |
 
 **Deployment:** a CPU-only Replicate model built from this private repo. The OpenRouter key is a secret input
 and is never stored in the code, the image or this repository.

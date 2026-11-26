@@ -114,6 +114,39 @@ def test_thai_that_never_passes_is_dropped(tmp_path):
     assert len(fake.requests) == 1 + S.thai_retries
 
 
+def test_nbtc_style_problem_is_fixed(tmp_path):
+    slots = _slots(1)
+    fake = FakeLLM([
+        completion({"lines": [_line("s0001", th="เธอกำลังเดินเข้ามา", th_s="เธอเข้ามา")], "characters": []}),
+        completion({"lines": [{"slot_id": "s0001", "th_full": "เธอเดินเข้ามา", "th_short": "เธอเข้ามา"}]}),
+    ])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert res.candidates["s0001"].th == ["เธอเดินเข้ามา", "เธอเข้ามา"]
+    assert res.nbtc["fixed"] == 1 and res.nbtc["flagged"] == 0 and res.thai_check["passed"] == 1
+    assert "กำลัง" in FakeLLM.user_text(fake.requests[1]) and "NBTC 3.3" in FakeLLM.user_text(fake.requests[1])
+
+
+def test_nbtc_style_problem_that_stays_is_kept_and_counted(tmp_path):
+    slots = _slots(1)
+    same = {"lines": [_line("s0001", th="เธอกำลังเดินเข้ามา", th_s="เธอเข้ามา")], "characters": []}
+    fix_same = {"lines": [{"slot_id": "s0001", "th_full": "เธอกำลังเดินเข้ามา", "th_short": "เธอเข้ามา"}]}
+    fake = FakeLLM([completion(same), completion(fix_same)])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert "s0001" in res.candidates and res.skipped == {}           # wording problems never cost the line
+    assert res.nbtc["flagged"] == 1 and res.nbtc["flags"] == {"กำลัง": 1}
+    assert len(fake.requests) == 1 + S.thai_retries
+
+
+def test_new_scene_is_marked(tmp_path):
+    slots = [Slot("s0001", 10.0, 13.0, (9.0, 13.0), (None, None), 0), Slot("s0002", 20.0, 23.0, (20.0, 23.0), (None, None), 1)]
+    fake = FakeLLM([_answer_all])
+    write(slots, _grids(tmp_path, slots), parse_transcript({"language": "th", "segments": []}), S,
+          LLMClient(CFG, fake.client(), sleep=lambda x: None), scene_starts=[0.0, 9.5])
+    text = FakeLLM.user_text(fake.requests[0])
+    first, second = [l for l in text.splitlines() if l.startswith("SLOT")]
+    assert "new scene" in first and "new scene" not in second
+
+
 def test_cut_off_reply_splits_the_batch(tmp_path):
     slots = _slots(4)
     calls = []

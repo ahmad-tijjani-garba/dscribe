@@ -138,7 +138,7 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
     s = s or Settings.from_env()
     vlm, text = llm_clients(s, client)
     t0 = time.perf_counter()
-    res = write(p.slots, p.grids, p.transcript, s, vlm, text)
+    res = write(p.slots, p.grids, p.transcript, s, vlm, text, scene_starts=[sc.start for sc in p.scenes])
     p.seconds["write"] = round(time.perf_counter() - t0, 3)
     log.info("write: %d candidates, %d slots skipped, Thai check %s, %d calls, $%.4f", len(res.candidates),
              len(res.skipped), res.thai_check, res.usage.calls, res.usage.cost_usd)
@@ -146,7 +146,7 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-draft"
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-26"
 PROMPT_VERSION = "2026-11-26"
 
 
@@ -204,7 +204,7 @@ def build_result(p: Plan, w: WriteResult, sched: ScheduleResult, s: Settings, la
                   noise_scale=s.noise_scale, noise_w_scale=s.noise_w_scale, max_speed=s.max_speed)
     meta = {
         "model": s.vlm_model, "rules": RULES_VERSION, "prompt_version": PROMPT_VERSION,
-        "thai_check": w.thai_check, "tts_fit": sched.fit,
+        "thai_check": w.thai_check, "nbtc_flags": w.nbtc, "tts_fit": sched.fit,
         "lines": {"candidates": len(w.candidates), "not_chosen": len(sched.not_chosen),
                   "density_dropped": len(sched.density_dropped), "read": len(segments)},
         "llm_calls": w.usage.calls, "llm_input_tokens": w.usage.input_tokens,
@@ -218,7 +218,7 @@ def build_result(p: Plan, w: WriteResult, sched: ScheduleResult, s: Settings, la
 def write_candidates(res: WriteResult, out: str | Path) -> Path:
     out = Path(out)
     body = {"candidates": [asdict(c) for c in res.candidates.values()], "skipped": res.skipped,
-            "thai_check": res.thai_check, "usage": asdict(res.usage), "errors": res.errors,
+            "thai_check": res.thai_check, "nbtc_flags": res.nbtc, "usage": asdict(res.usage), "errors": res.errors,
             "characters": res.characters}
     out.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
     return out

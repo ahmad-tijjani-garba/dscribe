@@ -63,7 +63,7 @@ cache key is the content hash of the inputs plus the prompt/model/settings that 
 | 3 | **Shots / scenes** | video → `shots[]`, `scenes[]` | PySceneDetect ContentDetector, threshold 27, for shots. Scenes come from a second, coarser pass; the threshold is still to be tuned. |
 | 4 | **Pauses** | transcript → `gaps[]` → `slots[]` | Gaps between speech segments (word times if given). Margin 0.25 s each side. Pauses shorter than the minimum go to `skipped_gaps`. Long pauses are split at shot cuts, so each slot shows one shot. |
 | 5 | **Frames** | slots → one frame grid per slot | 3 frames per slot, tiled into one JPEG (reuse of the avdesc frame code). |
-| 6 | **Write** | grids + context → candidate lines | Qwen3.8-27B through OpenRouter, about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: dialogue around each pause, previous lines, the NBTC rules in the prompt. Thinking off. |
+| 6 | **Write** | grids + context → candidate lines | Qwen3.8-27B through OpenRouter, about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: dialogue around each pause, previous lines, a `new scene` mark, the NBTC rules in the prompt. Thinking off. |
 | 7 | **Thai check** | Thai lines → checked lines | Thai script only (plus digits and punctuation). If a line fails, only that line is asked again, up to 3 times. After that it is dropped and counted in `meta.thai_check`. |
 | 8 | **Measure** | Thai variants → seconds | VachanaTTS synthesises each variant at speed 1.0. The length is read from the audio, the audio itself is discarded, and lengths are cached. |
 | 9 | **Schedule** | lines + lengths + gaps → placed lines | WWH exact scheduler with **measured** lengths as variants (full, short, and each at 1.15× speed). It maximises importance × seconds subject to: inside one pause, close to the event, in order, no repeated wording, plus the density limit. |
@@ -91,7 +91,7 @@ There are two layers:
 | Present tense, objective, no interpretation | ✓ | |
 | Name characters only when known | ✓ | |
 | Read on-screen text exactly | ✓ | |
-| NBTC (กสทช.) AD guidelines | to add | to add: waiting for the guideline document |
+| NBTC (กสทช.) AD standard (received 2026-11-26) | ✓ 10 rule groups (`rules.NBTC_RULES`) | ✓ banned words (เห็น, ภาพ, ปรากฏ, กำลัง), filmmaking terms, compass directions, mixed colours, decimal sizes, polite particles; `new scene` mark. Clause-by-clause mapping: [nbtc/README.md](nbtc/README.md) |
 
 ## 5. Model access
 
@@ -211,7 +211,7 @@ no Whisper, Demucs, PyTorch or web app:
 3. **M3 Timing:** VachanaTTS measurement, WWH with measured lengths, fit check, output.
 4. **M4 Replicate:** cog packaging, GitHub-connected build, a test with the example files.
 5. **M5 Evaluation and demo:** validation run (with OK), demo viewer page.
-6. **Phase 2:** NBTC rules (needs the document); FastAPI service for docker-compose; long-video job queue.
+6. **Phase 2:** FastAPI service for docker-compose; long-video job queue; music and sound-effect times from DScribe (NBTC 1(1)).
 
 ## 12. Open questions
 
@@ -222,5 +222,4 @@ no Whisper, Demucs, PyTorch or web app:
 | Will their TTS use VachanaTTS with our voice and speed? Otherwise which engine, or should we send audio? | Funders |
 | Longest video length? | Funders |
 | Is the key sent with every request, or set once on the model? | Funders |
-| NBTC guideline document | Ahmad |
 | One step or two (stage 6) | One-model comparison |

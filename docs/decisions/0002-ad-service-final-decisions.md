@@ -85,7 +85,7 @@
 |---|---|
 | ~~One step or two steps~~ | **Decided 2026-11-26: one step.** C had the best wording, was fastest and used about half the output tokens (table below). |
 | Dialogue language; narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | The funders (see [`../contracts/README.md`](../contracts/README.md)) |
-| NBTC guideline document | Ahmad. Until then the NBTC rules are a placeholder. |
+| ~~NBTC guideline document~~ | **Received 2026-11-26** and applied: prompt rules + code checks, mapped clause by clause in [`../nbtc/README.md`](../nbtc/README.md). |
 | WWH scheduler: decided, copy the file only (done in the avdesc fork; goes into `dscribe_ad` unchanged) | Done |
 | Evaluation on REFRAMED validation clips: AD quality with the official scorer, Thai pass rate, speed. Uses part of the $30, and research clips' frames go to OpenRouter. | Ahmad's OK |
 | Whether the cluster's compute nodes can reach OpenRouter | Checked when coding starts |

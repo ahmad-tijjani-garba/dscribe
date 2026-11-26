@@ -1,0 +1,54 @@
+import json
+
+import pytest
+
+from dscribe_ad.config import Settings
+from dscribe_ad.rules import NBTC_RULES, english_flags, rule_name, style_problems
+from dscribe_ad.writer import system_prompt
+
+
+def test_example_lines_follow_the_standard(contracts_dir):
+    ad = json.loads((contracts_dir / "ad_output.example.json").read_text(encoding="utf-8"))
+    for seg in ad["segments"]:
+        assert style_problems(seg["text"]) == [], seg["text"]
+
+
+@pytest.mark.parametrize("text, key", [
+    ("หน้าจอแสดงภาพผู้หญิงคนหนึ่ง", "ภาพ"),                 # 3.10
+    ("เขาเห็นรถคันหนึ่ง", "เห็น"),                           # 3.10
+    ("ชายคนหนึ่งปรากฏตัวที่ประตู", "ปรากฏ"),                 # 3.10
+    ("เธอกำลังเดินไปที่ตู้", "กำลัง"),                       # 3.3
+    ("ซูมเข้าไปที่ใบหน้าของเขา", "filmmaking term"),         # 6.3
+    ("เขาเดินไปทางทิศเหนือ", "compass direction"),           # 2
+    ("เธอสวมชุดสีฟ้าอมเขียว", "mixed colour"),               # 2, 6.2
+    ("รถสีเหลืองขี้ม้าจอดอยู่", "mixed colour"),
+    ("เชือกยาว 7.3 เมตร", "decimal"),                        # 2, 6.2
+    ("เธอยิ้มค่ะ", "polite particle"),
+])
+def test_each_rule_is_caught_and_named(text, key):
+    problems = style_problems(text)
+    assert problems and key in [rule_name(p) for p in problems]
+    assert "NBTC" in problems[0] or key == "polite particle"
+
+
+@pytest.mark.parametrize("text", [
+    "เธอยื่นภาพถ่ายให้เขา",              # a photograph is an object, not "the picture"
+    "เขาให้กำลังใจเธอ",                  # encouragement
+    "ขึ้นคำบรรยายใต้ภาพว่า ยินดีต้อนรับ",  # the standard's own wording for subtitles
+    "เชือกยาว 7 เมตร",
+    "ป่านเดินไปที่ตู้สีแดง",              # the standard's own example
+    "จี๊ด เด็กหญิงผมเปีย เงยหน้ามองคุณหญิงพรรณราย",
+])
+def test_allowed_wording_is_not_flagged(text):
+    assert style_problems(text) == []
+
+
+def test_english_flags():
+    assert {"we see", "camera"} <= set(english_flags("We see a man. The camera moves left."))
+    assert english_flags("A woman walks in.") == []
+
+
+def test_standard_is_in_the_writer_prompt():
+    p = system_prompt(Settings())
+    assert "NBTC" in p and all(r in p for r in NBTC_RULES)
+    assert "ย้อนอดีต" in p and "หน้าจอ" in p and "new scene" in p

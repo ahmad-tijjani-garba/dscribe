@@ -1,0 +1,102 @@
+"""NBTC (กสทช.) audio-description standard: the rules for the writer's prompt and the checks done in code.
+
+Mapping of every clause: docs/nbtc/README.md. Two levels of code check:
+- hard (thai.script_problem): a Thai line with other scripts is never read; it is fixed or dropped;
+- style (style_problems below): a flagged line is sent back with the reason; if still flagged after the retries it is
+  kept and counted in meta.nbtc_flags, so nothing important is lost over wording.
+
+Thai has no spaces between words, so checks match substrings; words that legitimately contain a banned one
+(ภาพถ่าย "photograph", กำลังใจ "encouragement", …) are allowed explicitly.
+"""
+
+from __future__ import annotations
+
+import re
+
+from .thai import POLITE_PARTICLES
+
+# Rules given to the model (writer.py). Clause numbers refer to the standard (docs/nbtc/).
+NBTC_RULES = [
+    "Priorities (1(2), 6.1): first what drives the story (a key object, e.g. a knife in a detective story); then "
+    "place and time changes (a new scene: say the new place first; a flashback: \"ย้อนอดีต …\"; time of day: "
+    "เช้าตรู่, ยามเย็น, ดึกสงัด); who is speaking or newly present; actions and facial expressions; on-screen text "
+    "(titles, signs, logos, credits, phone numbers), read exactly.",
+    "Do not overload a pause (1(3)): one clear point per line; a short pause gets a short phrase; silence is fine.",
+    "Never (6.3): spoil what happens next; explain motives or judge; use filmmaking terms (camera, angle, pan, zoom, "
+    "fade, cut, close-up: มุมกล้อง, ซูม, แพน, เฟด, ภาพตัด). For a dream or memory say \"ในความฝัน …\", \"ในความคิด …\".",
+    "Less necessary (6.2): sizes as round numbers (\"ยาว 7 เมตร\", not 7.3); common colours only (สีแดง, สีเขียว; "
+    "light/dark is fine; never mixed shades like สีฟ้าอมเขียว, สีเหลืองขี้ม้า); no difficult words; no familiar "
+    "sounds; skin colour, race, religion or cultural background only if the story needs it, and never in a mocking "
+    "or demeaning way.",
+    "People (2, 3.7): body type, complexion, hair, clothing, position and movement when useful. A person whose name "
+    "is not known yet: a short visual description (\"เด็กหญิงผมเปีย\"). When the name becomes known, once say name "
+    "plus description (\"จี๊ด เด็กหญิงผมเปีย\"), then only the name, always the same single name. Use เขา / เธอ / "
+    "มัน once the person or thing has been named. Use เรา only when a presenter addresses the viewer directly.",
+    "Directions (2): ซ้าย, ขวา, ด้านหน้า, ด้านหลัง, near or far; never compass directions (ทิศเหนือ …); a clock "
+    "direction only after left/right.",
+    "Thai language (3.1-3.8): semi-formal spoken Thai, simple and short, grammatical sentences (a phrase only when the "
+    "pause is very short); no slang, dialect, literary or poetic words, metaphors or similes. Present tense without "
+    "\"กำลัง\" (\"ป่านเดินไปที่ตู้สีแดง\"). Specific verbs: เดินกร่าง, สาวเท้า, เดินกระเผลก, นั่งเหม่อ, นั่งแหมะ, "
+    "น้ำตาเอ่อ, น้ำตาริน, โบกมือ, ยื่นมือ, หั่น, สับ. Join two actions with ขณะที่ only when needed.",
+    "Words to avoid (3.10): never \"เห็น\", \"ภาพ\" or \"ปรากฏ\"; describe the action directly, or say \"หน้าจอ\" "
+    "(\"หน้าจอเปลี่ยนเป็นสีดำ\").",
+    "Foreign text (3.9): use the Thai translation if there is one (Mojave Desert -> ทะเลทรายโมฮาวี), otherwise a "
+    "Thai transliteration (พารากอน); Thai script only, since the line is spoken. Subtitles of foreign speech: "
+    "\"ขึ้นคำบรรยายใต้ภาพว่า …\" or \"ข้อความ …\".",
+    "Fit the programme (1(4), genre note): match its tone; what matters depends on the genre (cooking: food and "
+    "technique; fashion: clothing and hair).",
+]
+
+_ALLOWED_PHRASES = ("คำบรรยายใต้ภาพ", "ภาพถ่าย", "รูปภาพ", "ภาพวาด", "ภาพเขียน", "ภาพยนตร์", "ภาพประกอบ",
+                    "กำลังใจ", "พละกำลัง", "ใช้กำลัง", "กำลังกาย", "ความเห็น")
+_BANNED_WORDS = {
+    "เห็น": "uses \"เห็น\" (NBTC 3.10: describe the action directly)",
+    "ภาพ": "uses \"ภาพ\" (NBTC 3.10: describe directly, or say หน้าจอ)",
+    "ปรากฏ": "uses \"ปรากฏ\" (NBTC 3.10: describe directly)",
+    "กำลัง": "uses \"กำลัง\" (NBTC 3.3: plain present tense, e.g. เดินไป)",
+}
+_FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้องแพน", "กล้องเคลื่อน", "ซูม", "เฟด", "โคลสอัพ", "โคลส-อัพ", "ภาพตัด",
+           "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์")
+_COMPASS = ("ทิศเหนือ", "ทิศใต้", "ทิศตะวันออก", "ทิศตะวันตก")
+_MIXED_COLOUR = re.compile(r"สี[฀-๿]{1,8}?อม(?:เขียว|ฟ้า|ม่วง|น้ำตาล|ชมพู|แดง|เหลือง|ส้ม|เทา|ดำ|ขาว)|ขี้ม้า")
+_DECIMAL_SIZE = re.compile(r"\d+[.,]\d+\s*(?:มิลลิเมตร|เซนติเมตร|กิโลเมตร|เมตร|กิโลกรัม|กรัม|ฟุต|นิ้ว|ลิตร)")
+_EN_FLAGS = re.compile(r"\b(?:we (?:can )?see|the (?:image|picture|frame|shot) |camera|zoom|pans?\b|fades?\b|"
+                       r"close-?up|(?:is|are) \w+ing)\b", re.I)
+
+
+def style_problems(text: str) -> list[str]:
+    """NBTC style problems in a Thai line (empty list: none). Each message names the clause."""
+    text = text or ""
+    probe = text
+    for ok in _ALLOWED_PHRASES:
+        probe = probe.replace(ok, " ")
+    out = [msg for word, msg in _BANNED_WORDS.items() if word in probe]
+    film = [w for w in _FILMIC if w in text]
+    if film:
+        out.append(f"filmmaking term {', '.join(film)} (NBTC 6.3, 3.10: describe what happens instead)")
+    compass = [w for w in _COMPASS if w in text]
+    if compass:
+        out.append(f"compass direction {', '.join(compass)} (NBTC 2: use ซ้าย / ขวา / หน้า / หลัง)")
+    if _MIXED_COLOUR.search(text):
+        out.append("mixed colour shade (NBTC 2, 6.2: use a common colour, light or dark)")
+    if _DECIMAL_SIZE.search(text):
+        out.append("exact size with a decimal (NBTC 2, 6.2: round to a whole number)")
+    if text.rstrip(".!?… ").endswith(POLITE_PARTICLES):
+        out.append("ends with a polite particle (ครับ/ค่ะ), which AD does not use")
+    return out
+
+
+def rule_name(message: str) -> str:
+    """Short key for counting flags: the quoted word or the kind of problem."""
+    m = re.match(r'uses "([^"]+)"', message)
+    if m:
+        return m.group(1)
+    for key in ("filmmaking term", "compass direction", "mixed colour", "decimal", "polite particle"):
+        if key in message:
+            return key
+    return "other"
+
+
+def english_flags(text: str) -> list[str]:
+    """Filmmaking or 'we see' wording in an English line (counted only; Thai is the language read out)."""
+    return sorted({m.group(0).lower().strip() for m in _EN_FLAGS.finditer(text or "")})

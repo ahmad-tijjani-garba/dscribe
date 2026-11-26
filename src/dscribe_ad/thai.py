@@ -28,8 +28,8 @@ def is_thai(text: str) -> bool:
     return bool(text) and bool(_THAI_LETTER.search(text)) and not bad_chars(text)
 
 
-def problem(text: str) -> str | None:
-    """Why a Thai AD line is not acceptable, or None. Used to tell the model what to fix."""
+def script_problem(text: str) -> str | None:
+    """Hard check: a line the Thai voice cannot read properly (empty, no Thai, other scripts), or None."""
     text = (text or "").strip()
     if not text:
         return "empty"
@@ -38,6 +38,14 @@ def problem(text: str) -> str | None:
     bad = bad_chars(text)
     if bad:
         return f"contains non-Thai characters: {bad}"
-    if text.rstrip(".!?… ").endswith(POLITE_PARTICLES):
+    return None
+
+
+def problem(text: str) -> str | None:
+    """Why a Thai AD line is not acceptable (script, or a polite particle), or None."""
+    hard = script_problem(text)
+    if hard:
+        return hard
+    if (text or "").strip().rstrip(".!?… ").endswith(POLITE_PARTICLES):
         return "ends with a polite particle (ครับ/ค่ะ), which AD does not use"
     return None

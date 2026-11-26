@@ -20,7 +20,8 @@ from .config import Settings
 from .contracts import Transcript
 from .llm import LLMClient, LLMError, Usage
 from .pauses import Slot
-from .thai import problem
+from .rules import NBTC_RULES, english_flags, rule_name, style_problems
+from .thai import script_problem
 
 log = logging.getLogger("dscribe_ad.writer")
 
@@ -29,9 +30,6 @@ DENSITY = {
     "standard": "Be selective: typically 2-5 lines per minute; give routine actions importance 1.",
     "dense": "Fill most slots when there is something useful to say (e.g. silent or very visual content).",
 }
-
-# NBTC (กสทช.) audio-description guidelines: to be added when the guideline document arrives.
-NBTC_RULES: list[str] = []
 
 WRITER_SYSTEM = """You are a professional audio describer writing audio description (AD) for blind and \
 low-vision viewers. The main language is Thai; you also give the same content in English.
@@ -55,17 +53,25 @@ Rules:
 action, not the picture: never "we see", "the image", "frame", "camera", "grid".
 4. Read on-screen text exactly as written.
 5. People: use a name only when the dialogue or the character list gives it; otherwise a brief, consistent visual \
-description ("the woman in the yellow raincoat"). Mention skin colour or ethnicity only when it matters to the story.
+description ("the woman in the yellow raincoat").
 6. Thai: natural spoken Thai as a professional Thai describer would say it. Thai script only: no Chinese \
 characters, no English words (write names and loanwords in Thai script, the usual way). No polite particles \
 (ครับ, ค่ะ). Spell each name the same way every time.
 7. Keep the character list: one "Name: visual identity" entry per person whose name is known; keep earlier entries.
-{density}{nbtc}
+8. A slot marked "new scene" starts a new scene: describe the new place (and time, if it changed) first.
+{density}
+
+Follow the Thai broadcasting regulator's audio-description standard (NBTC, กสทช.):
+{nbtc}
+
 Return JSON only: {{"lines": [...], "characters": [...]}}."""
 
-FIX_SYSTEM = """You correct Thai audio-description lines. Thai script only (no Chinese characters, no English words; \
-write names and loanwords in Thai script), no polite particles (ครับ, ค่ะ), natural spoken Thai, present tense. Keep \
-the meaning of the English and do not make the line longer. Return JSON only: {"lines": [...]}."""
+FIX_SYSTEM = """You correct Thai audio-description lines to follow the NBTC (กสทช.) standard. Thai script only (no \
+Chinese characters, no English words; write names and loanwords in Thai script); no polite particles (ครับ, ค่ะ); \
+semi-formal spoken Thai; plain present tense without "กำลัง"; never "เห็น", "ภาพ" or "ปรากฏ" (describe the action \
+directly, or say "หน้าจอ"); no filmmaking terms; left/right instead of compass directions; common colours only; \
+sizes as whole numbers. Keep the meaning of the English and do not make the line longer. Return JSON only: \
+{"lines": [...]}."""
 
 _TEXT = {"type": "string"}
 REPLY_SCHEMA = {
@@ -103,6 +109,16 @@ class WriteResult:
     usage: Usage = field(default_factory=Usage)
     errors: list[str] = field(default_factory=list)
     characters: list[str] = field(default_factory=list)
+    # NBTC style checks (rules.style_problems): lines checked, clean at once, fixed by a retry, kept with flags
+    nbtc: dict = field(default_factory=lambda: {"checked": 0, "clean": 0, "fixed": 0, "flagged": 0, "flags": {},
+                                                "english_flags": {}})
+
+
+def line_problems(th: list[str]) -> tuple[list[str], list[str]]:
+    """(hard, style) problems of a candidate's Thai wordings, each as "'wording': reason"."""
+    hard = [f"'{t}': {p}" for t in th if (p := script_problem(t))]
+    style = [f"'{t}': {p}" for t in th for p in style_problems(t)]
+    return hard, style
 
 
 def _variants(full: str, short: str) -> list[str]:
@@ -117,7 +133,7 @@ def budget(seconds: float, s: Settings) -> tuple[int, int]:
 
 
 def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcript, s: Settings,
-                 characters: list[str], previous: list[str]) -> str:
+                 characters: list[str], previous: list[str], scene_starts: Optional[list[float]] = None) -> str:
     lines = [f"Dialogue language: {transcript.language}."]
     if characters:
         lines.append("Characters so far: " + "; ".join(characters))
@@ -134,9 +150,10 @@ def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcri
         th_chars, en_words = budget(sl.seconds, s)
         img = f"image {images[sl.id]}" if sl.id in images else "no image"
         cuts = f" | shot changes at {', '.join(f'{c:.1f}' for c in sl.cuts)}" if sl.cuts else ""
+        scene = " | new scene" if any(sl.window[0] - 1e-6 <= t <= sl.end for t in scene_starts or []) else ""
         events.append((sl.start, f"SLOT {sl.id} | pause {sl.start:.1f}-{sl.end:.1f} ({sl.seconds:.1f} s) | {img} | "
-                                 f"window from {sl.window[0]:.1f}{cuts} | th_full at most {th_chars} Thai characters, "
-                                 f"en_full at most {en_words} words"))
+                                 f"window from {sl.window[0]:.1f}{cuts}{scene} | th_full at most {th_chars} Thai "
+                                 f"characters, en_full at most {en_words} words"))
     events.sort(key=lambda e: e[0])
     lines.append("TIMELINE (seconds):")
     lines += [e[1] for e in events]
@@ -145,12 +162,12 @@ def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcri
 
 
 def system_prompt(s: Settings) -> str:
-    nbtc = ("\nNBTC rules:\n" + "\n".join(f"- {r}" for r in NBTC_RULES)) if NBTC_RULES else ""
+    nbtc = "\n".join(f"- {r}" for r in NBTC_RULES)
     return WRITER_SYSTEM.format(density=DENSITY.get(s.density, DENSITY["standard"]), nbtc=nbtc)
 
 
 def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: Settings, llm: LLMClient,
-          text_llm: Optional[LLMClient] = None) -> WriteResult:
+          text_llm: Optional[LLMClient] = None, scene_starts: Optional[list[float]] = None) -> WriteResult:
     res = WriteResult()
     text_llm = text_llm or llm
     want_thai = "th" in [x.strip() for x in s.languages.split(",")]
@@ -161,7 +178,7 @@ def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: 
         batch = queue.pop(0)
         with_img = [sl for sl in batch if sl.id in grids]
         images = {sl.id: k for k, sl in enumerate(with_img, 1)}
-        prompt = batch_prompt(batch, images, transcript, s, res.characters, previous[-4:])
+        prompt = batch_prompt(batch, images, transcript, s, res.characters, previous[-4:], scene_starts)
         try:
             reply, u = llm.chat_json(system, prompt, [grids[sl.id] for sl in with_img], REPLY_SCHEMA, "ad_lines")
             res.usage.add(u)
@@ -180,6 +197,7 @@ def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: 
             if isinstance(line, dict) and line.get("slot_id") not in by_id:
                 by_id[str(line.get("slot_id"))] = line
         need_fix: dict[str, Candidate] = {}
+        had_hard: set[str] = set()
         for sl in batch:
             line = by_id.get(sl.id)
             imp = int(line.get("importance") or 0) if line else 0
@@ -189,13 +207,24 @@ def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: 
                 res.skipped[sl.id] = "no_line"
                 continue
             cand = Candidate(sl.id, min(imp, 3), th, en)
-            if want_thai and any(problem(t) for t in th):
+            for t in en:
+                for f in english_flags(t):
+                    res.nbtc["english_flags"][f] = res.nbtc["english_flags"].get(f, 0) + 1
+            if not want_thai:
+                res.candidates[sl.id] = cand
+                continue
+            hard, style = line_problems(th)
+            res.nbtc["checked"] += 1
+            if hard or style:
                 need_fix[sl.id] = cand
+                if hard:
+                    had_hard.add(sl.id)
             else:
                 res.candidates[sl.id] = cand
-                res.thai_check["passed"] += 1 if want_thai else 0
+                res.thai_check["passed"] += 1
+                res.nbtc["clean"] += 1
         if need_fix:
-            _fix_thai(need_fix, res, text_llm, s)
+            _fix_thai(need_fix, had_hard, res, text_llm, s)
         for c in characters_from(reply):
             if c not in res.characters:
                 res.characters.append(c)
@@ -208,15 +237,23 @@ def characters_from(reply: dict) -> list[str]:
     return [c.strip() for c in reply.get("characters") or [] if isinstance(c, str) and c.strip()]
 
 
-def _fix_thai(todo: dict[str, Candidate], res: WriteResult, llm: LLMClient, s: Settings) -> None:
+def _accept(sid: str, c: Candidate, had_hard: set[str], res: WriteResult) -> None:
+    res.candidates[sid] = c
+    res.thai_check["retried" if sid in had_hard else "passed"] += 1
+
+
+def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, llm: LLMClient, s: Settings) -> None:
+    """Send lines with problems back (text only) up to thai_retries times. Afterwards a line that still has a script
+    problem is dropped; one with only NBTC style problems is kept and its flags counted."""
     for _ in range(s.thai_retries):
         if not todo:
             break
         items = []
         for sid, c in todo.items():
-            why = "; ".join(f"'{t}': {problem(t)}" for t in c.th if problem(t)) or "fix it"
+            hard, style = line_problems(c.th)
+            why = "; ".join(hard + style) or "fix it"
             items.append(f"{sid} | English: {' / '.join(c.en)} | Thai to fix: {' / '.join(c.th)} | problem: {why}")
-        prompt = ("Rewrite th_full and th_short for these lines. Fix the problem named; keep everything else.\n"
+        prompt = ("Rewrite th_full and th_short for these lines. Fix the problems named; keep everything else.\n"
                   + "\n".join(items))
         try:
             reply, u = llm.chat_json(FIX_SYSTEM, prompt, None, FIX_SCHEMA, "thai_fix")
@@ -230,9 +267,17 @@ def _fix_thai(todo: dict[str, Candidate], res: WriteResult, llm: LLMClient, s: S
                 th = _variants(line.get("th_full"), line.get("th_short"))
                 if th:
                     todo[sid].th = th
-        for sid in [k for k, c in todo.items() if not any(problem(t) for t in c.th)]:
-            res.candidates[sid] = todo.pop(sid)
-            res.thai_check["retried"] += 1
-    for sid in todo:
-        res.skipped[sid] = "thai_check_failed"
-        res.thai_check["failed"] += 1
+        for sid in [k for k, c in todo.items() if line_problems(c.th) == ([], [])]:
+            _accept(sid, todo.pop(sid), had_hard, res)
+            res.nbtc["fixed"] += 1
+    for sid, c in todo.items():
+        hard, style = line_problems(c.th)
+        if hard:
+            res.skipped[sid] = "thai_check_failed"
+            res.thai_check["failed"] += 1
+            continue
+        _accept(sid, c, had_hard, res)
+        res.nbtc["flagged"] += 1
+        for msg in style:
+            key = rule_name(msg.split("': ", 1)[-1])
+            res.nbtc["flags"][key] = res.nbtc["flags"].get(key, 0) + 1
