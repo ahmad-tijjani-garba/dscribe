@@ -1,7 +1,8 @@
 """Stages 9-10: choose which lines are read and when, with measured lengths, then confirm each one fits.
 
 Stage 9, schedule: the WWH exact scheduler (Sterner et al. 2026; wwh_schedule.py, unchanged from avdesc) with
-measured lengths. Every candidate offers its full and short wording, each at normal speed and at `max_speed`; the
+measured lengths. Every candidate offers its full and short wording, each at normal speed and at `max_speed`, both
+lengths measured (speed-up shortens less than its factor, so it is never computed as length / speed); the
 scheduler maximises importance x seconds with every line inside one pause, its middle within `wwh_delta_sec` of the
 middle of what it describes, in order, never overlapping, and never the same wording twice in a row. `breath_sec` of
 silence is reserved after each line. Then a density cap (lines per 60 s) drops the least important lines.
@@ -87,11 +88,12 @@ def schedule_lines(cands: dict[str, Candidate], slots: list[Slot], gaps: list[Ga
         texts = c.th if primary == "th" else c.en
         variants, durs, meta = [], [], []
         for k, text in enumerate(texts):
-            base = voice.seconds(text, 1.0)
             for sp in speeds:
+                # measured at each speed: VachanaTTS at 1.15x is only ~6% shorter, not 1/1.15 (LANTA, 2026-11-26)
+                secs = voice.seconds(text, sp)
                 variants.append(token(text))
-                durs.append(base / sp + s.breath_sec)
-                meta.append((k, sp, round(base / sp, 3)))
+                durs.append(secs + s.breath_sec)
+                meta.append((k, sp, round(secs, 3)))
         els.append(Element(c.slot_id, variants, by_id[c.slot_id].window, c.importance / 3.0, durs))
         info.append((c, texts, meta))
     placed, _ = schedule(els, [(g.start, g.end) for g in gaps], delta=s.wwh_delta_sec, no_repeat=True,

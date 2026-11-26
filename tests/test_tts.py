@@ -34,7 +34,9 @@ def test_real_voice_lengths_are_repeatable_and_speed_shortens():
     fast = v.seconds(LINE, 1.15)
     print(f"real voice: {a:.3f} s at 1.0x, {fast:.3f} s at 1.15x")
     assert 1.0 < a < 10.0 and a == b                          # noise_w_scale 0: same length every time
-    assert fast < a and abs(fast / a - 1 / 1.15) < 0.06       # speed shortens about proportionally
+    # speed-up shortens, but less than its factor (measured: 1.15x -> about 6% shorter), which is why the
+    # scheduler measures every speed instead of dividing by it
+    assert 0.8 < fast / a < 1.0
 
 
 @real
@@ -45,5 +47,7 @@ def test_real_voice_example_lines_fit_their_pauses(contracts_dir):
     v = VachanaVoice(VOICE_DIR, "th_f_1")
     for seg in ad["segments"]:
         secs = v.seconds(seg["text"], seg["speed"])
-        print(f"{seg['id']}: {secs:.2f} s measured, {seg['max_seconds']:.2f} s available")
+        normal = v.seconds(seg["text"], 1.0)
+        print(f"{seg['id']}: {secs:.3f} s measured at {seg['speed']}x ({normal:.3f} s at 1.0x), "
+              f"{seg['max_seconds']:.2f} s available")
         assert secs <= seg["max_seconds"] + 0.05

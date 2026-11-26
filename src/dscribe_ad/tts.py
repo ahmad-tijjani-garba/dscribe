@@ -1,7 +1,9 @@
 """Stage 8: measure how long each Thai line takes to say, with the same voice the downstream TTS uses.
 
 VachanaTTS (voices VIZINTZOR/VachanaTTS, MIT; ONNX, CPU only, 22,050 Hz) through its `vachanatts` package, as in
-avdesc v0.5. Only the length is kept; the audio is thrown away. Speed is VITS `length_scale = 1 / speed`.
+avdesc v0.5. Only the length is kept; the audio is thrown away. Speed is VITS `length_scale = 1 / speed`, which
+shortens speech less than its factor: measured on LANTA (2026-11-26), a 3.08 s line took 2.88 s at 1.15x (6.4%
+shorter, not 13%). So lengths are always measured at the speed that will be used, never divided by it.
 `noise_w_scale = 0` removes the random variation in the duration predictor, so a line always measures the same.
 Lengths are cached per (text, speed).
 """

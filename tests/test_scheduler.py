@@ -87,6 +87,13 @@ def test_density_cap_drops_the_least_important():
     assert len(res.choices) == 6 and sorted(res.density_dropped) == ["s0002", "s0006"]
 
 
+def test_scheduler_measures_each_speed_instead_of_dividing():
+    gaps, slots = _setup([(10.0, 14.2)], [(10.0, 14.2, 0)])
+    voice = FakeVoice()
+    schedule_lines({"s0001": Candidate("s0001", 3, [th(48)], ["x"])}, slots, gaps, voice, S)
+    assert (th(48), 1.0) in voice.calls and (th(48), S.max_speed) in voice.calls
+
+
 def test_fit_check_drops_a_line_whose_real_length_overruns():
     gaps, slots = _setup([(10.0, 14.2)], [(10.0, 14.2, 0)])
     voice = FakeVoice(honour_speed=False)          # the scheduler expects 1.15x to be shorter; this voice is not
