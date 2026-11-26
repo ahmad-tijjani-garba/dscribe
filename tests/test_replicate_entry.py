@@ -94,6 +94,23 @@ def test_cog_packaging_files():
     assert "secrets.OPENROUTER" not in wf                     # the model key is never a build secret
 
 
+def test_cog_inputs_are_literals_matching_the_service():
+    """Cog reads predict.py without running it: every Input's choices and default must be a plain literal
+    (a name such as LANGUAGES fails the build with 'cannot be statically resolved')."""
+    import ast
+
+    from dscribe_ad.replicate_entry import DEFAULT_MODEL, DENSITIES, LANGUAGES, VOICES
+
+    tree = ast.parse((ROOT / "predict.py").read_text(encoding="utf-8"))
+    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "predict")
+    inputs = {}
+    for arg, d in zip(fn.args.args[-len(fn.args.defaults):], fn.args.defaults):
+        assert isinstance(d, ast.Call) and getattr(d.func, "id", "") == "Input", arg.arg
+        inputs[arg.arg] = {k.arg: ast.literal_eval(k.value) for k in d.keywords}   # raises if not a literal
+    assert inputs["languages"]["choices"] == LANGUAGES and inputs["density"]["choices"] == DENSITIES
+    assert inputs["voice"]["choices"] == VOICES and inputs["model"]["default"] == DEFAULT_MODEL
+
+
 @pytest.mark.skipif(importlib.util.find_spec("cog") is None, reason="cog not installed")
 def test_predictor_imports():
     spec = importlib.util.spec_from_file_location("predict", ROOT / "predict.py")

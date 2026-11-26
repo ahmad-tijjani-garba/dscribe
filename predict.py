@@ -19,9 +19,11 @@ sys.path.insert(0, str(_Path(__file__).resolve().parent / "src"))
 
 from cog import BasePredictor, Input, Path, Secret  # noqa: E402
 
-from dscribe_ad.replicate_entry import (DEFAULT_MODEL, DENSITIES, LANGUAGES, VOICE_DIR, VOICES,  # noqa: E402
-                                        run_prediction)
+from dscribe_ad.replicate_entry import VOICE_DIR, run_prediction  # noqa: E402
 from dscribe_ad.tts import VachanaVoice  # noqa: E402
+
+# Cog reads the inputs below without running Python: every choices list, default and description must be one plain
+# literal (no names, no joined strings). tests/test_replicate_entry.py checks they match the service's own lists.
 
 
 class Predictor(BasePredictor):
@@ -33,17 +35,20 @@ class Predictor(BasePredictor):
         self,
         video_url: str = Input(description="Signed link to the video (MP4, 720p recommended, 480p minimum)."),
         asr_url: str = Input(description="Signed link to the transcript, dscribe.asr/v1 JSON (VAD + ASR done)."),
-        openrouter_api_key: Secret = Input(default=None, description="OpenRouter API key (secret; never stored). "
-                                                                     "Not needed for dry_run."),
-        languages: str = Input(default="th,en", choices=LANGUAGES,
-                               description="Narration languages; the first fills `text`, English goes in `text_en`."),
-        density: str = Input(default="standard", choices=DENSITIES, description="How much narration."),
-        voice: str = Input(default="th_f_1", choices=VOICES,
-                           description="VachanaTTS voice the timing is measured with; the downstream TTS should use the "
-                                       "same voice. NBTC 4.1: prefer a voice of the other gender from the main voice."),
-        model: str = Input(default=DEFAULT_MODEL, description="OpenRouter vision-language model id."),
-        dry_run: bool = Input(default=False, description="Only check the inputs (stages 1-5) and return plan.json; "
-                                                         "no model calls, no cost."),
+        openrouter_api_key: Secret = Input(
+            default=None, description="OpenRouter API key (secret; never stored). Not needed for dry_run."),
+        languages: str = Input(
+            default="th,en", choices=["th,en", "th", "en"],
+            description="Narration languages; the first fills `text`, English goes in `text_en`."),
+        density: str = Input(
+            default="standard", choices=["sparse", "standard", "dense"], description="How much narration."),
+        voice: str = Input(
+            default="th_f_1", choices=["th_f_1", "th_f_2", "th_m_1", "th_m_2"],
+            description="Voice the timing is measured with; the downstream TTS uses it too (NBTC 4.1: other gender)."),
+        model: str = Input(default="qwen/qwen3.8-27b", description="OpenRouter vision-language model id."),
+        dry_run: bool = Input(
+            default=False,
+            description="Only check the inputs (stages 1-5) and return plan.json; no model calls, no cost."),
     ) -> Path:
         key = openrouter_api_key.get_secret_value() if openrouter_api_key is not None else ""
         out = run_prediction(video_url, asr_url, tempfile.mkdtemp(prefix="dscribe-"), languages, density, voice,
