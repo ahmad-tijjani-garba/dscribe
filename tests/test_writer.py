@@ -206,3 +206,12 @@ def test_system_prompt_translates_on_screen_words_and_spells_only_names():
     p = system_prompt(S)
     assert "translate ordinary words into Thai" in p and "นำเสนอ" in p and "never the whole credit card" in p
     assert "Read on-screen text exactly as written" not in p                 # made the model spell out English
+
+
+def test_misordered_thai_marks_are_repaired_without_a_retry(tmp_path):
+    slots = _slots(1)
+    raw = "เธอเดินในตรอกท่ีมืด"                       # tone mark before the vowel
+    fake = FakeLLM([completion({"lines": [_line("s0001", th=raw, th_s="เธอนั่่ง")], "characters": []})])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert res.candidates["s0001"].th == ["เธอเดินในตรอกที่มืด", "เธอนั่ง"]
+    assert len(fake.requests) == 1 and res.thai_check == {"passed": 1, "retried": 0, "failed": 0}

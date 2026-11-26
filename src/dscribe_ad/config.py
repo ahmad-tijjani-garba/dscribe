@@ -44,10 +44,14 @@ class Settings:
     write_time_per_min_sec: float = 60.0                    # this much per minute of video; then pauses left are
                                                             # marked model_error and the run returns what it has
     max_tokens: int = 6000
-    temperature: float = 0.7                                # Qwen3.8 non-thinking recommendation
+    # sampling: the model card suggests temperature 0.7 and presence_penalty 1.5 for non-thinking mode. For Thai we
+    # use 0.4 and 0: on Replicate (2026-11-26), with 0.7 / 1.0, lines had misspellings (เปลี่น, ท่ี, นั่่ง) and
+    # each run described the same video differently. A presence penalty pushes the model away from Thai characters
+    # and word pieces it has already written, which suits English text better than Thai.
+    temperature: float = 0.4
     top_p: float = 0.8
     top_k: int = 20
-    presence_penalty: float = 1.0                           # model card suggests 1.5; high values can mix languages
+    presence_penalty: float = 0.0
     llm_extra: str = ""                                     # JSON object added to every request, e.g. for Ollama
                                                             # '{"reasoning_effort": "none"}' (turns thinking off)
     # writing (stages 6-7)

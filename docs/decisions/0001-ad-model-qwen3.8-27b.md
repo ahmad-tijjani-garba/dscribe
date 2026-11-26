@@ -87,6 +87,8 @@ None of these has been tested yet.
    - on Alibaba's own API: `enable_thinking: false`.
 
    Recommended non-thinking sampling: temperature 0.7, top_p 0.8, top_k 20, presence_penalty 1.5.
+   **Update 2026-11-26:** for Thai we use temperature 0.4 and presence_penalty 0. With 0.7 and 1.0, the first
+   Replicate runs had misspelt Thai (เปลี่น, ท่ี, นั่่ง) and described the same video differently each time.
 5. **Data handling.**
    - Use only providers that do not retain or train on data (set in OpenRouter's privacy settings).
    - Get NECTEC-A-MED's agreement before sending their video frames to an outside provider.

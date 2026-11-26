@@ -30,7 +30,7 @@ def test_openrouter_request_shape(tmp_path):
     assert body["provider"]["data_collection"] == "deny"                 # no data-storing providers
     assert body["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert headers["authorization"] == f"Bearer {KEY}"
-    assert (body["temperature"], body["top_p"], body["top_k"]) == (0.7, 0.8, 20)
+    assert (body["temperature"], body["top_p"], body["top_k"], body["presence_penalty"]) == (0.4, 0.8, 20, 0.0)
 
 
 def test_vllm_request_has_no_openrouter_fields():

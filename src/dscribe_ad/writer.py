@@ -21,7 +21,7 @@ from .contracts import Transcript
 from .llm import LLMClient, LLMError, Usage
 from .pauses import Slot
 from .rules import NBTC_RULES, english_flags, rule_name, style_problems
-from .thai import script_problem
+from .thai import clean_thai, script_problem
 
 log = logging.getLogger("dscribe_ad.writer")
 
@@ -128,6 +128,11 @@ def _variants(full: str, short: str) -> list[str]:
     return out[:1] if len(out) == 2 and out[0] == out[1] else out
 
 
+def _thai_variants(full: str, short: str) -> list[str]:
+    """Thai full and short wording after clean_thai (mark order, doubled marks)."""
+    return _variants(clean_thai(full or ""), clean_thai(short or ""))
+
+
 def budget(seconds: float, s: Settings) -> tuple[int, int]:
     """Rough limits for the model: Thai characters and English words that fit `seconds` (real lengths are measured)."""
     return max(6, int(seconds * s.thai_chars_per_sec)), max(2, int(seconds * s.en_words_per_sec))
@@ -202,7 +207,7 @@ def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: 
         for sl in batch:
             line = by_id.get(sl.id)
             imp = int(line.get("importance") or 0) if line else 0
-            th, en = (_variants(line.get("th_full"), line.get("th_short")),
+            th, en = (_thai_variants(line.get("th_full"), line.get("th_short")),
                       _variants(line.get("en_full"), line.get("en_short"))) if line else ([], [])
             if not line or imp <= 0 or not (th if want_thai else en):
                 res.skipped[sl.id] = "no_line"
@@ -265,7 +270,7 @@ def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, 
         for line in reply.get("lines") or []:
             sid = str(line.get("slot_id")) if isinstance(line, dict) else ""
             if sid in todo:
-                th = _variants(line.get("th_full"), line.get("th_short"))
+                th = _thai_variants(line.get("th_full"), line.get("th_short"))
                 if th:
                     todo[sid].th = th
         for sid in [k for k, c in todo.items() if line_problems(c.th) == ([], [])]:

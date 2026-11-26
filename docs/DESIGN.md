@@ -102,8 +102,8 @@ There are two layers:
   - `response_format` with a JSON schema;
   - `provider: {"data_collection": "deny", "sort": "throughput"}`;
   - `chat_template_kwargs: {"enable_thinking": false}`;
-  - sampling as recommended for non-thinking mode (temperature 0.7, top_p 0.8, top_k 20).
-  - `presence_penalty` is tuned for Thai, because a high value can cause language mixing.
+  - sampling tuned for Thai: temperature 0.4, top_p 0.8, top_k 20, presence_penalty 0. The model card's 0.7 and
+    1.5 gave misspelt Thai and run-to-run drift on Replicate (2026-11-26).
 - **Reliability:**
   - timeout per call;
   - up to 3 retries with back-off on 429/5xx;

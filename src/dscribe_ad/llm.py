@@ -68,10 +68,10 @@ class LLMConfig:
     timeout: float = 120.0     # hard limit per try, in seconds of wall-clock time
     retries: int = 3
     max_tokens: int = 6000
-    temperature: float = 0.7
+    temperature: float = 0.4   # see config.Settings for why these differ from the model card
     top_p: float = 0.8
     top_k: int = 20
-    presence_penalty: float = 1.0
+    presence_penalty: float = 0.0
     extra: tuple = ()          # extra request-body fields as (key, value) pairs, e.g. (("reasoning_effort", "none"),)
 
     def __repr__(self) -> str:  # never show the key
