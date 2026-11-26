@@ -1,0 +1,73 @@
+name: Push to Replicate
+
+# Builds the CPU-only Cog image on GitHub's machines and pushes it to your Replicate model.
+# Authors: CODIA-Lab-KMUTT. Funder: NBTC.
+#
+# Setup once:
+#   1. On replicate.com create a model (private), e.g. <your-replicate-username>/dscribe, hardware: CPU.
+#   2. In this repository: Settings -> Secrets and variables -> Actions -> New repository secret
+#        name:  REPLICATE_CLI_AUTH_TOKEN
+#        value: your Cog CLI token from https://replicate.com/auth/token
+# Run: Actions tab -> "Push to Replicate" -> Run workflow -> model name (owner/name).
+# The OpenRouter key is NOT stored here: callers pass it as the secret input `openrouter_api_key` on each prediction.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_name:
+        description: "Replicate model (owner/name), e.g. your-username/dscribe"
+        required: true
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check the model name
+        env:
+          RAW: ${{ inputs.model_name }}
+        run: |
+          # accept "owner/name", a replicate.com link or an r8.im/... name, with stray spaces or capitals
+          MODEL="$(echo "$RAW" | tr -d '[:space:]' | tr 'A-Z' 'a-z' | sed -E 's#^https?://##; s#^(www\.)?replicate\.com/##; s#^r8\.im/##; s#/+$##')"
+          echo "received: '$RAW' -> using: '$MODEL'"
+          [[ "$MODEL" =~ ^[a-z0-9_.-]+/[a-z0-9_.-]+$ ]] || { echo "model_name must look like owner/name"; exit 1; }
+          echo "MODEL=$MODEL" >> "$GITHUB_ENV"
+
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Install Cog (official release binary)
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/cog \
+            "https://github.com/replicate/cog/releases/latest/download/cog_$(uname -s)_$(uname -m)"
+          sudo chmod +x /usr/local/bin/cog
+          cog --version
+
+      - name: Log in to Replicate
+        env:
+          REPLICATE_CLI_AUTH_TOKEN: ${{ secrets.REPLICATE_CLI_AUTH_TOKEN }}
+        run: |
+          [[ -n "$REPLICATE_CLI_AUTH_TOKEN" ]] || { echo "Add the REPLICATE_CLI_AUTH_TOKEN repository secret first (token from https://replicate.com/auth/token)"; exit 1; }
+          if [[ "$REPLICATE_CLI_AUTH_TOKEN" == r8_* ]]; then
+            # an API-style token: cog login refuses these, so log in to Replicate's registry with Docker directly
+            echo "$REPLICATE_CLI_AUTH_TOKEN" | docker login r8.im --username "${MODEL%%/*}" --password-stdin
+          else
+            echo "$REPLICATE_CLI_AUTH_TOKEN" | cog login --token-stdin
+          fi
+
+      - name: Build and push
+        run: |
+          echo "building $(git rev-parse --short HEAD) -> r8.im/$MODEL"
+          # Replicate's registry sometimes answers a layer upload with 503; retries reuse the build cache
+          for attempt in 1 2 3; do
+            if cog push "r8.im/$MODEL"; then
+              echo "pushed on attempt $attempt"
+              exit 0
+            fi
+            if [[ $attempt -lt 3 ]]; then
+              echo "::warning::push attempt $attempt failed; retrying in $((60 * attempt)) s"
+              sleep $((60 * attempt))
+            fi
+          done
+          echo "::error::push failed 3 times; see the errors above"
+          exit 1

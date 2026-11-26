@@ -1,0 +1,26 @@
+# DScribe AD generation service on Replicate (https://cog.run). Authors: CODIA-Lab-KMUTT. Funder: NBTC (กสทช.).
+# CPU only: no model weights inside. The vision-language model is called through OpenRouter (the caller's key is a
+# Secret input). Built in: the four VachanaTTS Thai voices (VIZINTZOR/VachanaTTS, MIT, ~64 MB each), used to measure
+# every line so the downstream TTS can read it as given.
+build:
+  gpu: false
+  python_version: "3.11"
+  system_packages:
+    - "libglib2.0-0"
+  python_packages:
+    # versions as tested on LANTA (2026-11-26) where possible
+    - "numpy==2.2.6"
+    - "opencv-python-headless==5.0.0.93"
+    - "scenedetect==0.7.3"
+    - "httpx==0.28.1"
+    - "pydantic==2.14.3"
+    - "onnxruntime==1.23.2"
+    - "vachanatts==0.0.7"     # Thai voices (VITS/Piper, ONNX)
+    - "pythainlp==5.4.0"      # needed by vachanatts' text cleaner
+    - "ssg==0.0.8"            # Thai syllables (vachanatts)
+  run:
+    # the four VachanaTTS voices and their shared config, at build time: predictions never wait for a download
+    - "mkdir -p /opt/vachana/voices && cd /opt/vachana/voices && for f in voices/th_f_1.onnx voices/th_f_2.onnx voices/th_m_1.onnx voices/th_m_2.onnx speaker_config.json; do curl -fsSL --retry 5 -o $(basename $f) https://huggingface.co/VIZINTZOR/VachanaTTS/resolve/main/$f || exit 1; done; ls -la"
+    # check: the Thai voice speaks, and its length is repeatable with noise_w_scale 0
+    - "python -c \"from vachanatts.voice import Voice; from vachanatts.config import SpeechConfig; import numpy as np; v = Voice.load('/opt/vachana/voices/th_f_1.onnx', '/opt/vachana/voices/speaker_config.json'); c = SpeechConfig(volume=1.0, length_scale=1.0, noise_scale=0.667, noise_w_scale=0.0); n = [sum(len(x.audio_float_array) for x in v.synthesize('ทดสอบเสียงภาษาไทย', c)) for _ in range(2)]; assert n[0] == n[1] > 0, n; print('vachana ok', n[0] / v.config.sample_rate, 's')\""
+predict: "predict.py:Predictor"

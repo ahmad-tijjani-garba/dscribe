@@ -1,0 +1,102 @@
+import importlib.util
+import json
+import re
+
+import httpx
+import pytest
+
+from dscribe_ad.contracts import load_transcript_file, overlaps_speech, parse_ad
+from dscribe_ad.replicate_entry import PredictionError, run_prediction
+
+from conftest import ROOT
+from fake_llm import FakeLLM, completion
+from test_describe import _answer, clip  # noqa: F401  (fixture)
+from test_scheduler import FakeVoice
+
+KEY = "sk-or-v1-NOT-A-REAL-KEY"
+
+
+def test_dry_run_needs_no_key_and_returns_the_plan(clip, tmp_path):
+    video, asr = clip
+    out = run_prediction(str(video), str(asr), tmp_path / "o", dry_run=True)
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert out.name == "plan.json" and plan["slots"] and plan["shots"]
+
+
+def test_full_prediction_returns_valid_ad_json_and_never_prints_the_key(clip, tmp_path, capsys):
+    video, asr = clip
+    fake = FakeLLM([_answer])
+    out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice())
+    ad = parse_ad(out.read_bytes())
+    assert out.name == "ad.json" and ad.segments and overlaps_speech(ad, load_transcript_file(asr)) == []
+    printed = capsys.readouterr().out
+    assert KEY not in printed and KEY not in out.read_text(encoding="utf-8") and '"lines"' in printed
+    assert fake.headers[0]["authorization"] == f"Bearer {KEY}"
+
+
+def test_model_choice_is_passed_through(clip, tmp_path):
+    video, asr = clip
+    fake = FakeLLM([_answer])
+    out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, model="qwen/qwen3.5-122b-a10b",
+                         client=fake.client(), tts=FakeVoice())
+    assert fake.requests[0]["model"] == "qwen/qwen3.5-122b-a10b"
+    assert parse_ad(out.read_bytes()).meta["model"] == "qwen/qwen3.5-122b-a10b"
+
+
+def test_missing_key(clip, tmp_path):
+    video, asr = clip
+    with pytest.raises(PredictionError, match="openrouter_api_key is required"):
+        run_prediction(str(video), str(asr), tmp_path / "o")
+
+
+@pytest.mark.parametrize("kw, msg", [({"languages": "fr"}, "languages"), ({"density": "max"}, "density"),
+                                     ({"voice": "en_1"}, "voice")])
+def test_bad_choices(clip, tmp_path, kw, msg):
+    video, asr = clip
+    with pytest.raises(PredictionError, match=msg):
+        run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, **kw)
+
+
+def test_rejected_key_is_a_clear_error_without_the_key(clip, tmp_path):
+    video, asr = clip
+    fake = FakeLLM([(401, {"error": {"message": "invalid key " + KEY}})])
+    out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice())
+    ad = parse_ad(out.read_bytes())                    # the batch fails; the result still comes back, with the error
+    assert ad.segments == [] and "rejected" in ad.meta["errors"][0] and KEY not in out.read_text(encoding="utf-8")
+
+
+def test_expired_video_link(clip, tmp_path):
+    _, asr = clip
+    signed = "https://bucket.s3.amazonaws.com/v.mp4?X-Amz-Signature=SECRETSIG"
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(403)))
+    with pytest.raises(PredictionError) as e:
+        run_prediction(signed, str(asr), tmp_path / "o", api_key=KEY, client=client)
+    assert "expired" in str(e.value) and "SECRETSIG" not in str(e.value)
+
+
+def test_bad_transcript_is_a_clear_error(clip, tmp_path):
+    video, _ = clip
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"segments": [{"start": 3, "end": 1}]}')
+    with pytest.raises(PredictionError, match="dscribe.asr/v1"):
+        run_prediction(str(video), str(bad), tmp_path / "o", dry_run=True)
+
+
+def test_cog_packaging_files():
+    cog = (ROOT / "cog.yaml").read_text(encoding="utf-8")
+    assert re.search(r"^\s*gpu:\s*false", cog, re.M) and 'predict: "predict.py:Predictor"' in cog
+    for v in ("th_f_1", "th_f_2", "th_m_1", "th_m_2"):
+        assert f"voices/{v}.onnx" in cog
+    pred = (ROOT / "predict.py").read_text(encoding="utf-8")
+    assert "Secret" in pred and "run_prediction" in pred and "dry_run" in pred
+    wf = (ROOT / ".github" / "workflows" / "push-to-replicate.yml").read_text(encoding="utf-8")
+    assert "REPLICATE_CLI_AUTH_TOKEN" in wf and "cog push" in wf
+    assert "secrets.OPENROUTER" not in wf                     # the model key is never a build secret
+
+
+@pytest.mark.skipif(importlib.util.find_spec("cog") is None, reason="cog not installed")
+def test_predictor_imports():
+    spec = importlib.util.spec_from_file_location("predict", ROOT / "predict.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert hasattr(mod, "Predictor")

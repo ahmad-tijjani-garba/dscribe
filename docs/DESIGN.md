@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Design 2026-11-26; pipeline built (M1–M3) with the NBTC rules; Replicate packaging (M4) in progress. |
+| **Status** | Design 2026-11-26; pipeline built (M1–M3) with the NBTC rules; Replicate packaging (M4) written (docs/REPLICATE.md). |
 | **Authors** | CODIA-Lab-KMUTT |
 | **Funder** | NBTC: National Broadcasting and Telecommunications Commission, Thailand (กสทช.) |
 | **Decisions** | [0001 model choice](decisions/0001-ad-model-qwen3.8-27b.md), [0002 final decisions](decisions/0002-ad-service-final-decisions.md) |
