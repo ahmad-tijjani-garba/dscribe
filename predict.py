@@ -47,11 +47,11 @@ class Predictor(BasePredictor):
             default="th_f_1", choices=["th_f_1", "th_f_2", "th_m_1", "th_m_2"],
             description="Voice the timing is measured with; the downstream TTS uses it too (NBTC 4.1: other gender)."),
         model: str = Input(
-            default="qwen/qwen3.8-27b",
-            choices=["qwen/qwen3.8-27b", "qwen/qwen3.5-122b-a10b", "qwen/qwen3-vl-235b-a22b-instruct",
-                     "qwen/qwen3.6-35b-a3b", "qwen/qwen3.6-27b", "qwen/qwen3.5-397b-a17b", "qwen/qwen3.8-flash",
-                     "qwen/qwen3.7-plus", "google/gemma-4-31b-it", "nvidia/nemotron-3.5-super-vl"],
-            description="Vision-language model on OpenRouter. qwen3.8-27b is the default; see docs/REPLICATE.md."),
+            default="qwen/qwen3.5-397b-a17b",
+            choices=["qwen/qwen3.5-397b-a17b", "qwen/qwen3.7-plus", "qwen/qwen3.8-27b", "qwen/qwen3.5-122b-a10b",
+                     "qwen/qwen3-vl-235b-a22b-instruct", "qwen/qwen3.6-35b-a3b", "qwen/qwen3.6-27b",
+                     "qwen/qwen3.8-flash", "google/gemma-4-31b-it", "nvidia/nemotron-3.5-super-vl"],
+            description="Vision-language model on OpenRouter (default: decision 0003); see docs/REPLICATE.md."),
         custom_model: str = Input(
             default="", description="Optional: any other OpenRouter model id; used instead of the dropdown when set."),
         thinking: str = Input(

@@ -20,6 +20,7 @@
 ### Model
 4. **Qwen3.8-27B through OpenRouter**, using NECTEC-A-MED's key ($30 starting credit). Thinking is turned off. One model writes
    both English and Thai. Reasons are in [Decision 0001](0001-ad-model-qwen3.8-27b.md).
+   **Changed 2026-11-27:** the default is now Qwen3.5-397B-A17B ([Decision 0003](0003-default-model-qwen3.5-397b.md)).
 5. **The model is a setting**, not hard-coded (endpoint + model name), so another OpenRouter or vLLM model can be used
    later without code changes.
 6. **The key is a secret input** on each request. It never goes into the code, the container image or the public repo.

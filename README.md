@@ -9,7 +9,7 @@ Timed audio description (AD) for blind and low-vision viewers, as one worker in 
 measured with the Thai voice the downstream TTS uses, so the TTS only reads it as given.
 
 ```
-transcript + video ─► shots ─► pauses ─► frames ─► Qwen3.8-27B (OpenRouter) ─► Thai check
+transcript + video ─► shots ─► pauses ─► frames ─► Qwen3.5-397B-A17B (OpenRouter) ─► Thai check
                     ─► VachanaTTS length measurement ─► WWH scheduler ─► fit check ─► AD JSON
 ```
 
@@ -22,7 +22,7 @@ a run with the real model (needs the OpenRouter key).
 |---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | System design: interfaces, pipeline stages, rules, model access, layout, packaging, tests, milestones |
 | [docs/contracts/](docs/contracts/README.md) | Data formats with examples: transcript in, AD out, Replicate request |
-| [docs/decisions/](docs/decisions/) | Why Qwen3.8-27B; the final decisions before coding |
+| [docs/decisions/](docs/decisions/) | The first model choice; the final decisions before coding; why Qwen3.5-397B-A17B became the default after 19 test runs |
 | [docs/REPLICATE.md](docs/REPLICATE.md) | Deploying to Replicate and calling it: inputs, dry run, errors |
 | [docs/nbtc/](docs/nbtc/README.md) | The NBTC (กสทช.) AD standard (Thai + English) and how each clause is applied |
 

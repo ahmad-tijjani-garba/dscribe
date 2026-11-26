@@ -5,7 +5,7 @@
 | **Status** | Design 2026-11-26; pipeline built (M1–M3) with the NBTC rules; Replicate packaging (M4) written (docs/REPLICATE.md). |
 | **Authors** | CODIA-Lab-KMUTT |
 | **Funder** | NECTEC-A-MED: the Assistive Technology and Medical Devices Research Group (A-MED) of the National Electronics and Computer Technology Center (NECTEC), National Science and Technology Development Agency (NSTDA), Thailand |
-| **Decisions** | [0001 model choice](decisions/0001-ad-model-qwen3.8-27b.md), [0002 final decisions](decisions/0002-ad-service-final-decisions.md) |
+| **Decisions** | [0001 first model choice](decisions/0001-ad-model-qwen3.8-27b.md), [0002 final decisions](decisions/0002-ad-service-final-decisions.md), [0003 default model: Qwen3.5-397B-A17B](decisions/0003-default-model-qwen3.5-397b.md) |
 | **Data formats** | [contracts/](contracts/README.md) |
 
 ## 1. What it does
@@ -19,7 +19,7 @@ It is one worker in NECTEC-A-MED's DScribe system:
 ```
  DScribe (NECTEC-A-MED)                    this service                                  DScribe (NECTEC-A-MED)
 ┌─────────────────┐  video URL (720p) ┌──────────────────────────────────────────┐  AD JSON  ┌──────────────┐
-│ VAD + ASR       │ ────────────────► │ shots → pauses → frames → Qwen3.8-27B    │ ────────► │ TTS (reads   │
+│ VAD + ASR       │ ────────────────► │ shots → pauses → frames → Qwen3.5-397B   │ ────────► │ TTS (reads   │
 │ (transcript)    │  asr URL (JSON)   │ (OpenRouter) → Thai check → measure with │           │ text + speed │
 └─────────────────┘ ────────────────► │ VachanaTTS → WWH schedule → fit → JSON   │           │ as given)    │
                                       └──────────────────────────────────────────┘           └──────────────┘
@@ -64,7 +64,7 @@ cache key is the content hash of the inputs plus the prompt/model/settings that 
 | 3 | **Shots / scenes** | video → `shots[]`, `scenes[]` | PySceneDetect ContentDetector, threshold 27, for shots. Scenes come from a second, coarser pass; the threshold is still to be tuned. |
 | 4 | **Pauses** | transcript → `gaps[]` → `slots[]` | Gaps between speech segments (word times if given). Margin 0.25 s each side. Pauses shorter than the minimum go to `skipped_gaps`. Long pauses are split at shot cuts, so each slot shows one shot. |
 | 5 | **Frames** | slots → one frame grid per slot | 3 frames per slot, tiled into one JPEG (reuse of the avdesc frame code). |
-| 6 | **Write** | grids + context → candidate lines | Qwen3.8-27B through OpenRouter, about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: dialogue around each pause, previous lines, a `new scene` mark, the NBTC rules in the prompt. Thinking off. |
+| 6 | **Write** | grids + context → candidate lines | Qwen3.5-397B-A17B through OpenRouter (decision 0003; any model in the dropdown can be chosen), about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: dialogue around each pause, previous lines, a `new scene` mark, the NBTC rules in the prompt. Thinking off. |
 | 7 | **Thai check** | Thai lines → checked lines | Thai script only (plus digits and punctuation). If a line fails, only that line is asked again, up to 3 times. After that it is dropped and counted in `meta.thai_check`. |
 | 8 | **Measure** | Thai variants → seconds | VachanaTTS synthesises each variant at speed 1.0. The length is read from the audio, the audio itself is discarded, and lengths are cached. |
 | 9 | **Schedule** | lines + lengths + gaps → placed lines | WWH exact scheduler with **measured** lengths as variants (full, short, and each at 1.15× speed). It maximises importance × seconds subject to: inside one pause, close to the event, in order, no repeated wording, plus the density limit. |
@@ -115,7 +115,7 @@ There are two layers:
 |---|---|---|
 | `AD_LLM_ENDPOINT` | `https://openrouter.ai/api/v1` | Any OpenAI-compatible endpoint |
 | `AD_LLM_API_KEY` | — | Replicate passes the secret input here |
-| `AD_VLM_MODEL` | `qwen/qwen3.8-27b` | Writes the lines |
+| `AD_VLM_MODEL` | `qwen/qwen3.5-397b-a17b` | Writes the lines (decision 0003) |
 | `AD_TEXT_MODEL` | (same as VLM) | Shortening and Thai retries |
 | `AD_SLOTS_PER_CALL` | 15 | Slots per model call |
 | `AD_MAX_SPEED` | 1.15 | Largest speed-up |
@@ -201,7 +201,7 @@ no Whisper, Demucs, PyTorch or web app:
 - **No test videos or research data in this repo.** Examples are invented. Benchmark clips are research-only and
   stay out.
 - **Licences:**
-  - Qwen3.8-27B: Apache-2.0.
+  - Qwen3.8-27B: Apache-2.0. Qwen3.5-397B-A17B (default since decision 0003): open weights; licence to confirm on its model card before production.
   - VachanaTTS voice files: MIT.
   - The `vachanatts` code package declares no licence and is based on Piper (GPL): to check before production.
 

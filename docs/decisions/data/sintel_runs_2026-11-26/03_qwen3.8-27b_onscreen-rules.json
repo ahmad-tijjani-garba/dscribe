@@ -1,0 +1,334 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 1.994,
+   "end": 7.618,
+   "max_seconds": 5.624,
+   "text": "ทิวเขาสีเทาปกคลุมด้วยหิมะ ท่ามกลางสายลมแรง",
+   "text_en": "Opening shot of grey mountains covered in snow under strong wind.",
+   "speed": 1.0,
+   "tts_seconds": 2.67,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 7.918,
+   "end": 14.223,
+   "max_seconds": 6.305,
+   "text": "หญิงสาวผมดำสวมผ้าพันคอ สัมผัสใบหน้าตนเอง ขึ้นข้อความว่า ฐานข้อมูลเบลนเดอร์ นำเสนอ",
+   "text_en": "A dark-haired woman in a scarf touches her face. Text: \"The Blender Foundation presents\".",
+   "speed": 1.0,
+   "tts_seconds": 5.039,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 14.523,
+   "end": 17.998,
+   "max_seconds": 3.475,
+   "text": "หน้าจอเปลี่นเป็นสีเทา",
+   "text_en": "Screen turns grey.",
+   "speed": 1.0,
+   "tts_seconds": 1.37,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 18.298,
+   "end": 22.905,
+   "max_seconds": 4.607,
+   "text": "ชายชราเคราขาวนั่่งในห้องมืด ถือไม้เท้า",
+   "text_en": "An old man with a white beard sits in a dark room holding a staff.",
+   "speed": 1.0,
+   "tts_seconds": 2.403,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 23.205,
+   "end": 29.905,
+   "max_seconds": 6.7,
+   "text": "หญิงสาวเดินในตรอกแคบ ท่ีมีซากปรักหักพัง",
+   "text_en": "Woman walks through a narrow alley with ruins.",
+   "speed": 1.0,
+   "tts_seconds": 2.392,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  },
+  {
+   "id": 6,
+   "start": 30.205,
+   "end": 33.156,
+   "max_seconds": 2.951,
+   "text": "มังกรบินอยู่ในท้องฟ้าสีส้ม",
+   "text_en": "A dragon flies in an orange sky.",
+   "speed": 1.0,
+   "tts_seconds": 1.672,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    9
+   ]
+  },
+  {
+   "id": 7,
+   "start": 33.456,
+   "end": 38.493,
+   "max_seconds": 5.037,
+   "text": "หญิงสาวยื่นมือออกหาแมงป่องยักษ์ท่ีบินอยู่ใกล้",
+   "text_en": "Woman reaches out to a giant scorpion flying nearby.",
+   "speed": 1.0,
+   "tts_seconds": 2.38,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 8,
+   "start": 38.793,
+   "end": 42.539,
+   "max_seconds": 3.746,
+   "text": "แมงป่องยักษ์บินวนรอบตัวหญิงสาว",
+   "text_en": "Giant scorpion circles around the woman.",
+   "speed": 1.0,
+   "tts_seconds": 1.788,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 42.839,
+   "end": 48.009,
+   "max_seconds": 5.17,
+   "text": "แมงป่องยักษ์บินลงสู่ทะเลทราย ขึ้นโลโก้ ซินเทล พร้อมสัญลักษณ์ต้นไม้",
+   "text_en": "Scorpion dives into the desert. Logo \"Sintel\" with a tree symbol appears.",
+   "speed": 1.0,
+   "tts_seconds": 3.738,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  },
+  {
+   "id": 10,
+   "start": 48.309,
+   "end": 52.208,
+   "max_seconds": 3.899,
+   "text": "ขึ้นชื่อเรื่อง ซินเทล และทีมผู้สร้างบนหน้าจอสีดำ",
+   "text_en": "Title \"Sintel\" and credits appear on a black screen.",
+   "speed": 1.0,
+   "tts_seconds": 2.798,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3.8-27b",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 10,
+   "retried": 3,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 9,
+   "fixed": 4,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 3,
+   "read": 10
+  },
+  "llm_calls": 2,
+  "llm_input_tokens": 8916,
+  "llm_output_tokens": 1403,
+  "llm_cost_usd": 0.003285,
+  "stage_seconds": {
+   "fetch": 1.078,
+   "probe": 0.003,
+   "shots": 2.599,
+   "pauses": 0.0,
+   "frames": 2.879,
+   "write": 4.769,
+   "timing": 8.876
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 20.323
+ }
+}

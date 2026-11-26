@@ -1,0 +1,335 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 2.145,
+   "end": 7.938,
+   "max_seconds": 5.793,
+   "text": "ฉากเปิดทิวเขาสีเทาปกคลุมด้วยเมฆหมอกหนา",
+   "text_en": "Opening scene of grey mountains covered in thick mist.",
+   "speed": 1.0,
+   "tts_seconds": 2.368,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 8.238,
+   "end": 13.689,
+   "max_seconds": 5.451,
+   "text": "หน้าจอแสดงข้อความว่า \"ฟาวเดชัน บเล็นเดอร์ นำเสนอ\" ต่อด้วยชายชราเคราสีเทา",
+   "text_en": "Screen shows \"THE BLENDER FOUNDATION presents\" then an old man.",
+   "speed": 1.0,
+   "tts_seconds": 4.4,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 13.989,
+   "end": 17.156,
+   "max_seconds": 3.167,
+   "text": "ฉากเปลี่นเป็นหญิงสาวผมสีแดงในแสงสลัว",
+   "text_en": "Scene changes to a red-haired woman in dim light.",
+   "speed": 1.0,
+   "tts_seconds": 2.438,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 17.456,
+   "end": 20.022,
+   "max_seconds": 2.566,
+   "text": "หญิงสาวผมแดงเดินในตรอกแคบๆ ของเมืองเก่า",
+   "text_en": "The red-haired woman walks in a narrow old town alley.",
+   "speed": 1.0,
+   "tts_seconds": 2.566,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 20.322,
+   "end": 29.574,
+   "max_seconds": 9.252,
+   "text": "หญิงสาวมองไปรอบๆ ท่ามกลางซากปรักหักพัง",
+   "text_en": "The woman looks around amidst the ruins.",
+   "speed": 1.0,
+   "tts_seconds": 2.67,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    5
+   ]
+  },
+  {
+   "id": 6,
+   "start": 29.874,
+   "end": 33.219,
+   "max_seconds": 3.345,
+   "text": "หญิงสาวทำหน้าตกใจเมื่อมังกรบินเข้าใกล้",
+   "text_en": "The woman looks shocked as the dragon flies closer.",
+   "speed": 1.0,
+   "tts_seconds": 2.334,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    9
+   ]
+  },
+  {
+   "id": 7,
+   "start": 33.519,
+   "end": 37.797,
+   "max_seconds": 4.278,
+   "text": "มังกรบินวนรอบมือของหญิงสาวในอากาศ",
+   "text_en": "The dragon circles around the woman's hand in the air.",
+   "speed": 1.0,
+   "tts_seconds": 2.252,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 8,
+   "start": 38.097,
+   "end": 42.881,
+   "max_seconds": 4.784,
+   "text": "ฉากเปลี่นเป็นทะเลทรายกว้างใหญ่ หน่าจอขึ้นชื่อเรื่อง \"ซินเทล\"",
+   "text_en": "Scene changes to a vast desert; the title \"SINTEL\" appears.",
+   "speed": 1.0,
+   "tts_seconds": 3.181,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 43.181,
+   "end": 47.887,
+   "max_seconds": 4.706,
+   "text": "หน่าจอเป็นสีกดำขึ้นโลโก้และชื่อเรื่อง \"ซินเทล\" สีขาว",
+   "text_en": "Black screen with the white logo and title \"SINTEL\".",
+   "speed": 1.0,
+   "tts_seconds": 3.053,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  },
+  {
+   "id": 10,
+   "start": 48.187,
+   "end": 52.208,
+   "max_seconds": 4.021,
+   "text": "หน้าจอแสดงเครดิตว่า \"โปรเจกต์หนังเปิดดูเรียน ซินเทล\"",
+   "text_en": "Credits show \"THE DURIAN OPEN MOVIE PROJECT SINTEL\".",
+   "speed": 1.0,
+   "tts_seconds": 3.042,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3.8-27b",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 9,
+   "retried": 4,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 9,
+   "fixed": 4,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 3,
+   "repeat_dropped": 0,
+   "read": 10
+  },
+  "llm_calls": 3,
+  "llm_input_tokens": 9527,
+  "llm_output_tokens": 1731,
+  "llm_cost_usd": 0.003964,
+  "stage_seconds": {
+   "fetch": 1.05,
+   "probe": 0.003,
+   "shots": 2.61,
+   "pauses": 0.0,
+   "frames": 3.062,
+   "write": 5.541,
+   "timing": 9.577
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 22.085
+ }
+}

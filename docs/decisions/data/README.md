@@ -10,3 +10,12 @@
   27,781,427,952 parameters in BF16.
 
 These numbers change daily; they record what the decision was based on, not current prices.
+
+# Data behind decision 0003 (runs of 2026-11-26/27)
+
+- `sintel_runs_2026-11-26/`: the output (`dscribe.ad/v1` JSON) of every real Replicate prediction on the Sintel
+  trailer (Blender Foundation, CC BY 3.0), numbered 01-19 in the order they were run. Each file's `meta` has the
+  model, thinking setting, check counts, stage times and cost.
+- `sintel_runs_2026-11-26.csv`: one row per run: model, thinking, dscribe build, lines read, Thai misspellings
+  and on-screen text read (from reading every Thai line; no native reviewer yet), the main issue, model and total
+  seconds, and cost.

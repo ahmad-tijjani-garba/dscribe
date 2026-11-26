@@ -1,0 +1,335 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 2.261,
+   "end": 9.029,
+   "max_seconds": 6.768,
+   "text": "ฉากใหม่ ทิวเขาปกคลุมหิมะในหมอกหนา",
+   "text_en": "New scene: snow-covered mountains in thick fog",
+   "speed": 1.0,
+   "tts_seconds": 2.136,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 9.329,
+   "end": 14.101,
+   "max_seconds": 4.772,
+   "text": "เด็กสาวผมสั้นสวมหน้ากากยืนบนภูเขา",
+   "text_en": "Short-haired girl in a mask stands on a mountain",
+   "speed": 1.0,
+   "tts_seconds": 2.218,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 14.401,
+   "end": 18.126,
+   "max_seconds": 3.725,
+   "text": "ชายชราผมขาวหนวดเครา",
+   "text_en": "Old man with white hair and beard",
+   "speed": 1.0,
+   "tts_seconds": 1.614,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 18.426,
+   "end": 21.667,
+   "max_seconds": 3.241,
+   "text": "เด็กสาวผมสีแดงมองด้วยสีหน้าตกใจ",
+   "text_en": "Red-haired girl looks startled",
+   "speed": 1.0,
+   "tts_seconds": 2.148,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 21.967,
+   "end": 23.546,
+   "max_seconds": 1.579,
+   "text": "เด็กสาวเดินในตรอกแคบ",
+   "text_en": "Girl walks down a narrow alley",
+   "speed": 1.0,
+   "tts_seconds": 1.358,
+   "priority": "low",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    5
+   ]
+  },
+  {
+   "id": 6,
+   "start": 23.846,
+   "end": 27.627,
+   "max_seconds": 3.781,
+   "text": "เด็กสาวนั่งท่ามกลางซากปรักหักพัง",
+   "text_en": "Girl sits among ruins",
+   "speed": 1.0,
+   "tts_seconds": 1.974,
+   "priority": "low",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  },
+  {
+   "id": 7,
+   "start": 27.927,
+   "end": 33.4,
+   "max_seconds": 5.473,
+   "text": "มังกรบินบนท้องฟ้าสีส้ม",
+   "text_en": "Dragons fly across an orange sky",
+   "speed": 1.0,
+   "tts_seconds": 1.521,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    8
+   ]
+  },
+  {
+   "id": 8,
+   "start": 33.7,
+   "end": 38.627,
+   "max_seconds": 4.927,
+   "text": "มังกรบินเข้าหามือของเด็กสาว",
+   "text_en": "A dragon flies toward the girl's hand",
+   "speed": 1.0,
+   "tts_seconds": 1.892,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 38.927,
+   "end": 49.072,
+   "max_seconds": 10.145,
+   "text": "เด็กสาวจับมังกรไว้บนมือ",
+   "text_en": "Girl holds the dragon on her hand",
+   "speed": 1.0,
+   "tts_seconds": 1.521,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 10,
+   "start": 49.372,
+   "end": 52.208,
+   "max_seconds": 2.836,
+   "text": "โลโก้ ซินเทล",
+   "text_en": "SINTEL logo",
+   "speed": 1.0,
+   "tts_seconds": 0.673,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "nvidia/nemotron-3.5-super-vl",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 12,
+   "retried": 1,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 12,
+   "fixed": 1,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 3,
+   "repeat_dropped": 0,
+   "read": 10
+  },
+  "llm_calls": 2,
+  "llm_input_tokens": 8342,
+  "llm_output_tokens": 1195,
+  "llm_cost_usd": 0.00186,
+  "stage_seconds": {
+   "fetch": 1.021,
+   "probe": 0.003,
+   "shots": 2.634,
+   "pauses": 0.0,
+   "frames": 2.896,
+   "write": 3.987,
+   "timing": 5.715
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 16.458
+ }
+}

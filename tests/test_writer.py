@@ -173,7 +173,7 @@ def test_model_error_marks_the_batch_and_continues(tmp_path):
 def test_text_model_setting_gives_a_second_client():
     s = Settings(llm_api_key="k", text_model="qwen/qwen3-32b")
     vlm, text = llm_clients(s)
-    assert vlm.cfg.model == "qwen/qwen3.8-27b" and text.cfg.model == "qwen/qwen3-32b"
+    assert vlm.cfg.model == "qwen/qwen3.5-397b-a17b" and text.cfg.model == "qwen/qwen3-32b"
     same_v, same_t = llm_clients(Settings(llm_api_key="k"))
     assert same_v is same_t
     assert "llm_api_key" not in repr(s)                       # the key never appears when settings are printed

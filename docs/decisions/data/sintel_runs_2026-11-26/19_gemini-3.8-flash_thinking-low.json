@@ -1,0 +1,336 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 1.994,
+   "end": 8.623,
+   "max_seconds": 6.629,
+   "text": "ยอดเขาหินปกคลุมด้วยหิมะท่ามกลางพายุหิมะ",
+   "text_en": "A snowy mountain peak looms through a heavy blizzard.",
+   "speed": 1.0,
+   "tts_seconds": 2.67,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 8.923,
+   "end": 14.107,
+   "max_seconds": 5.184,
+   "text": "หญิงสาวเดินฝ่าพายุ ชายชราเคราเทาถักสานสิ่งของ",
+   "text_en": "A girl trudges through the storm. An elderly bearded man weaves.",
+   "speed": 1.0,
+   "tts_seconds": 3.03,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 14.407,
+   "end": 18.062,
+   "max_seconds": 3.655,
+   "text": "หญิงสาวผมแดงถอนหายใจ",
+   "text_en": "The red-haired girl exhales deeply.",
+   "speed": 1.0,
+   "tts_seconds": 1.602,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 18.362,
+   "end": 21.83,
+   "max_seconds": 3.468,
+   "text": "ในความคิด เธอเดินในตรอกแล้วปีนขึ้นตึก",
+   "text_en": "In her memory, she climbs a building in an alley.",
+   "speed": 1.0,
+   "tts_seconds": 2.276,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 22.13,
+   "end": 23.97,
+   "max_seconds": 1.84,
+   "text": "เธอยิ้มมองขึ้นไป",
+   "text_en": "She smiles looking upward.",
+   "speed": 1.0,
+   "tts_seconds": 1.033,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    5
+   ]
+  },
+  {
+   "id": 6,
+   "start": 24.27,
+   "end": 27.732,
+   "max_seconds": 3.462,
+   "text": "สัตว์มีปีกบินว่อน",
+   "text_en": "Winged creatures soar above.",
+   "speed": 1.0,
+   "tts_seconds": 1.126,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  },
+  {
+   "id": 7,
+   "start": 28.032,
+   "end": 30.254,
+   "max_seconds": 2.222,
+   "text": "เธอยื่นมือหามังกรน้อย",
+   "text_en": "She reaches for a small dragon.",
+   "speed": 1.0,
+   "tts_seconds": 1.312,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    8
+   ]
+  },
+  {
+   "id": 8,
+   "start": 30.554,
+   "end": 32.993,
+   "max_seconds": 2.439,
+   "text": "เธอตกใจผงะ",
+   "text_en": "She gasps in shock.",
+   "speed": 1.0,
+   "tts_seconds": 0.975,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    9
+   ]
+  },
+  {
+   "id": 9,
+   "start": 33.293,
+   "end": 38.128,
+   "max_seconds": 4.835,
+   "text": "มังกรน้อยถูกคว้าตัวหายลับไปในทะเลทรายลวงตา",
+   "text_en": "The baby dragon is snatched away into a desert mirage.",
+   "speed": 1.0,
+   "tts_seconds": 2.705,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 10,
+   "start": 38.428,
+   "end": 52.208,
+   "max_seconds": 13.78,
+   "text": "คนเดินเดียวดายกลางทะเลทราย ข้อความ ซินเทล",
+   "text_en": "A lone figure walks across sand dunes. Title: Sintel.",
+   "speed": 1.0,
+   "tts_seconds": 2.519,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "google/gemini-3.8-flash",
+  "thinking": "low",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 13,
+   "retried": 0,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 12,
+   "fixed": 1,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 3,
+   "repeat_dropped": 0,
+   "read": 10
+  },
+  "llm_calls": 4,
+  "llm_input_tokens": 17944,
+  "llm_output_tokens": 1455,
+  "llm_cost_usd": 0.018914,
+  "stage_seconds": {
+   "fetch": 1.087,
+   "probe": 0.003,
+   "shots": 2.707,
+   "pauses": 0.0,
+   "frames": 2.94,
+   "write": 16.086,
+   "timing": 6.247
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 29.393
+ }
+}

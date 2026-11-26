@@ -1,0 +1,335 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 1.715,
+   "end": 8.164,
+   "max_seconds": 6.449,
+   "text": "ยอดเขาสูงชันปกคลุมด้วยหิมะและหมอกหนา ท้องฟ้ามืดครึ้ม",
+   "text_en": "Steep mountain peaks covered in snow and thick fog under a dark sky.",
+   "speed": 1.0,
+   "tts_seconds": 3.228,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 8.464,
+   "end": 12.775,
+   "max_seconds": 4.311,
+   "text": "หญิงผมสั้นสวมเสื้อคลุมสีน้ำตาลดึงผ้าปิดปากขึ้นท่ามกลางพายุหิมะ",
+   "text_en": "A short-haired woman in a brown cloak pulls a cloth over her mouth in a snowstorm.",
+   "speed": 1.0,
+   "tts_seconds": 3.947,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 13.075,
+   "end": 14.352,
+   "max_seconds": 1.277,
+   "text": "หน้าจอเปลี่ยนเป็นสีดำ",
+   "text_en": "The screen turns black.",
+   "speed": 1.0,
+   "tts_seconds": 1.277,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 14.652,
+   "end": 23.994,
+   "max_seconds": 9.342,
+   "text": "ชายชราหนวดเคราสีเทาสวมแว่นตาถือไม้เท้าอยู่ในห้องมืด",
+   "text_en": "An elderly man with a grey beard and glasses holds a staff in a dark room.",
+   "speed": 1.0,
+   "tts_seconds": 3.367,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 24.294,
+   "end": 26.326,
+   "max_seconds": 2.032,
+   "text": "ตรอกซอยแคบระหว่างอาคารเก่าทรุดโทรม",
+   "text_en": "A narrow alleyway between dilapidated old buildings.",
+   "speed": 1.0,
+   "tts_seconds": 2.032,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    7
+   ]
+  },
+  {
+   "id": 6,
+   "start": 26.626,
+   "end": 32.412,
+   "max_seconds": 5.786,
+   "text": "หญิงผมแดงเดินถือไม้เท้าผ่านซากปรักหักพังในตรอก",
+   "text_en": "The red-haired woman walks through rubble in the alley holding a staff.",
+   "speed": 1.0,
+   "tts_seconds": 2.786,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    8
+   ]
+  },
+  {
+   "id": 7,
+   "start": 32.712,
+   "end": 37.826,
+   "max_seconds": 5.114,
+   "text": "ซากเมืองโบราณภายใต้แสงสีส้ม สัตว์ปีกบินโฉบผ่านซากปรักหักพัง",
+   "text_en": "Ancient city ruins under orange light; winged creatures swoop through the rubble.",
+   "speed": 1.0,
+   "tts_seconds": 3.866,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 8,
+   "start": 38.126,
+   "end": 43.067,
+   "max_seconds": 4.941,
+   "text": "มังกรขนาดเล็กบินวนอยู่บนท้องฟ้าสีส้มท่ามกลางเมฆ",
+   "text_en": "A small dragon flies in circles in the orange sky among clouds.",
+   "speed": 1.0,
+   "tts_seconds": 3.123,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 43.367,
+   "end": 47.678,
+   "max_seconds": 4.311,
+   "text": "หญิงผมแดงยื่นมือออกไปหามังกรที่บินเข้ามาหา",
+   "text_en": "The red-haired woman reaches out to the dragon flying towards her.",
+   "speed": 1.0,
+   "tts_seconds": 2.682,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  },
+  {
+   "id": 10,
+   "start": 47.978,
+   "end": 52.208,
+   "max_seconds": 4.23,
+   "text": "หญิงผมแดงมองมังกรด้วยสายตาหวาดกลัวขณะมันบินโฉบเข้ามาใกล้",
+   "text_en": "The red-haired woman looks at the dragon with fear as it swoops close.",
+   "speed": 1.0,
+   "tts_seconds": 3.46,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3.7-plus",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 13,
+   "retried": 0,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 13,
+   "fixed": 0,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 3,
+   "repeat_dropped": 0,
+   "read": 10
+  },
+  "llm_calls": 1,
+  "llm_input_tokens": 8174,
+  "llm_output_tokens": 1420,
+  "llm_cost_usd": 0.004433,
+  "stage_seconds": {
+   "fetch": 0.912,
+   "probe": 0.003,
+   "shots": 2.601,
+   "pauses": 0.0,
+   "frames": 2.844,
+   "write": 23.961,
+   "timing": 8.979
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 39.503
+ }
+}

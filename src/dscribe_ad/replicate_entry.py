@@ -27,18 +27,18 @@ from .tts import Voice, VoiceError
 LANGUAGES = ["th,en", "th", "en"]
 DENSITIES = ["sparse", "standard", "dense"]
 VOICES = ["th_f_1", "th_f_2", "th_m_1", "th_m_2"]
-DEFAULT_MODEL = "qwen/qwen3.8-27b"
+DEFAULT_MODEL = "qwen/qwen3.5-397b-a17b"      # decision 0003
 # the model dropdown on Replicate (vision models on OpenRouter, docs/decisions/data snapshot 2026-11-26);
 # `custom_model` takes any other OpenRouter id
 MODELS = [
-    "qwen/qwen3.8-27b",                    # default (decision 0001): fast and cheap; weak Thai spelling seen
+    "qwen/qwen3.5-397b-a17b",              # default (decision 0003): most complete Thai AD in the Sintel tests
+    "qwen/qwen3.7-plus",                   # closed (Alibaba only); cleanest Thai, cheaper, no on-screen text
+    "qwen/qwen3.8-27b",                    # decision 0001; fast and cheap, but misspells Thai
     "qwen/qwen3.5-122b-a10b",              # larger Qwen
     "qwen/qwen3-vl-235b-a22b-instruct",    # largest Qwen vision model; slower
     "qwen/qwen3.6-35b-a3b",
     "qwen/qwen3.6-27b",
-    "qwen/qwen3.5-397b-a17b",
     "qwen/qwen3.8-flash",                  # closed (Alibaba only)
-    "qwen/qwen3.7-plus",                   # closed (Alibaba only)
     "google/gemma-4-31b-it",               # not Qwen
     "nvidia/nemotron-3.5-super-vl",        # not Qwen; fastest
 ]

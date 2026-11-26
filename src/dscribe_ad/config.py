@@ -35,7 +35,7 @@ class Settings:
     # model (stage 6): any OpenAI-compatible endpoint; OpenRouter by default
     llm_endpoint: str = "https://openrouter.ai/api/v1"
     llm_api_key: str = field(default="", repr=False)       # never printed
-    vlm_model: str = "qwen/qwen3.8-27b"
+    vlm_model: str = "qwen/qwen3.5-397b-a17b"               # decision 0003 (was qwen/qwen3.8-27b, decision 0001)
     text_model: str = ""                                    # Thai fixes; empty = same as vlm_model
     slots_per_call: int = 15
     llm_timeout_sec: float = 120.0                          # hard limit per model call (wall clock, keep-alives included)

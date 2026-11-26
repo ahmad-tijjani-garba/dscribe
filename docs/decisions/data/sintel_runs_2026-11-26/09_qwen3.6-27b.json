@@ -1,0 +1,265 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 1.396,
+   "end": 8.646,
+   "max_seconds": 7.25,
+   "text": "ภูเขาปกคลุมด้วยหิมะตั้งตระหง่านท่ามกลางสภาพอากาศมืดมิดและพายุ",
+   "text_en": "Snow-covered mountains loom in dark, stormy weather.",
+   "speed": 1.0,
+   "tts_seconds": 3.866,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 8.946,
+   "end": 14.305,
+   "max_seconds": 5.359,
+   "text": "หญิงผมสั้นสวมผ้าคลุมเดินฝ่าลมหิมะอย่างยากลำบาก",
+   "text_en": "A short-haired woman in a cloak trudges through the blizzard.",
+   "speed": 1.0,
+   "tts_seconds": 2.984,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 14.605,
+   "end": 18.166,
+   "max_seconds": 3.561,
+   "text": "หน้าจอเปลี่ยนเป็นห้องมืด",
+   "text_en": "Cut to a dark room.",
+   "speed": 1.0,
+   "tts_seconds": 1.207,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 18.466,
+   "end": 21.487,
+   "max_seconds": 3.021,
+   "text": "ชายแก่หนวดเคราขาวเขียนด้วยปากกา",
+   "text_en": "An old man with a white beard draws with a pen.",
+   "speed": 1.0,
+   "tts_seconds": 2.067,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 21.787,
+   "end": 23.57,
+   "max_seconds": 1.783,
+   "text": "หญิงผมแดงมองลงด้วยความตกใจ",
+   "text_en": "A red-haired woman looks down in shock.",
+   "speed": 1.0,
+   "tts_seconds": 1.718,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    5
+   ]
+  },
+  {
+   "id": 6,
+   "start": 23.87,
+   "end": 52.208,
+   "max_seconds": 28.338,
+   "text": "หญิงผมแดงเดินผ่านซากปรักหักพัง",
+   "text_en": "The red-haired woman walks through ruins.",
+   "speed": 1.0,
+   "tts_seconds": 1.927,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3.6-27b",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 13,
+   "retried": 0,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 10,
+   "fixed": 2,
+   "flagged": 1,
+   "flags": {
+    "ภาพ": 2
+   },
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 6,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 7,
+   "density_dropped": 0,
+   "repeat_dropped": 0,
+   "read": 6
+  },
+  "llm_calls": 4,
+  "llm_input_tokens": 9096,
+  "llm_output_tokens": 1584,
+  "llm_cost_usd": 0.009162,
+  "stage_seconds": {
+   "fetch": 1.268,
+   "probe": 0.003,
+   "shots": 2.551,
+   "pauses": 0.0,
+   "frames": 2.875,
+   "write": 9.179,
+   "timing": 4.732
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 20.811
+ }
+}

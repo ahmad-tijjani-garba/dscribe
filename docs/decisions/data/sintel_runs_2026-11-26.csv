@@ -1,0 +1,20 @@
+run,model,thinking,dscribe_build,lines_read,misspelt_thai,on_screen_text_read,main_issue,thai_check_first_time,thai_retried,model_seconds,total_seconds,cost_usd,file
+01,qwen/qwen3.8-27b,off,c95dff0,10,1,Blender card,voice step 399 s before the thread fix; one cut-off word (ซากปรัก),12,1,6.861,412.188,0.007039,01_qwen3.8-27b_before-thread-fix.json
+02,qwen/qwen3.8-27b,off,d5355dd,10,3,"Blender card, title, credits (all spelt out in Thai letters)",English words spelt out (เพรสเซนตส์); Blender misspelt บลนเดอร์ x3; whole credit card read,8,5,6.336,22.319,0.008867,02_qwen3.8-27b_thread-fix.json
+03,qwen/qwen3.8-27b,off,bda8280,10,4,"Blender card, title, credits","เปลี่น, นั่่ง, ท่ี x2; Foundation as ฐานข้อมูล (database); a scorpion instead of the dragon",10,3,4.769,20.323,0.003285,03_qwen3.8-27b_onscreen-rules.json
+04,qwen/qwen3.8-27b,off,1e20466,10,1,"Blender card, title, credits",บเลนเดอร์; title said 3 times in 13 s,9,4,4.227,17.132,0.003479,04_qwen3.8-27b_thai-cleanup-temp0.4.json
+05,qwen/qwen3.8-27b,off,aa5d553,10,6,"Blender card, title, credits","เปลี่น x2, หน่าจอ x2, สีกดำ, บเล็นเดอร์",9,4,5.541,22.085,0.003964,05_qwen3.8-27b_repeat-check.json
+06,qwen/qwen3.5-122b-a10b,off,63abf50,0,,-,failed: HTTP 400 Provider returned error,0,0,1.699,8.372,0.0,06_qwen3.5-122b-a10b_failed.json
+07,qwen/qwen3-vl-235b-a22b-instruct,off,63abf50,10,0,"title, credits",ผู้หญิงผมแดง starts 7 of 10 lines; says winged creature; 97 s,10,2,77.563,97.102,0.006822,07_qwen3-vl-235b-a22b-instruct.json
+08,qwen/qwen3.6-35b-a3b,off,63abf50,9,0,none,names her ซินเทล before anything names her; 6 of 9 lines look up/down; หวังดี for hopeful,12,0,32.173,43.845,0.002164,08_qwen3.6-35b-a3b.json
+09,qwen/qwen3.6-27b,off,63abf50,6,0,none,only 6 of 13 lines read (scheduler left 7 out); nothing after 24 s,13,0,9.179,20.811,0.009162,09_qwen3.6-27b.json
+10,qwen/qwen3.5-397b-a17b,off,63abf50,10,0,"Blender card (translated มูลนิธิเบลนเดอร์), title, credits",line 2 packs three things into 6.2 s; เสนอ for นำเสนอ,10,3,34.989,50.546,0.011792,10_qwen3.5-397b-a17b.json
+11,qwen/qwen3.8-flash,off,63abf50,10,0,Blender card,dragon called นกยักษ์ (giant bird); no title,12,1,21.639,37.168,0.001957,11_qwen3.8-flash.json
+12,qwen/qwen3.7-plus,off,63abf50,10,0,none,no on-screen text; every line passed all checks first time,13,0,23.961,39.503,0.004433,12_qwen3.7-plus.json
+13,google/gemma-4-31b-it,off,63abf50,10,0,none,names her ซินเทล too early; idiom สุดลูกหูลูกตา,13,0,5.893,21.923,0.005617,13_gemma-4-31b-it.json
+14,nvidia/nemotron-3.5-super-vl,off,63abf50,10,0,title,very brief lines; says ฉากใหม่ aloud,12,1,3.987,16.458,0.00186,14_nemotron-3.5-super-vl.json
+15,google/gemini-3.8-flash,off,63abf50,0,,-,failed: HTTP 400 Reasoning is mandatory (thinking off),0,0,0.077,9.22,0.0,15_gemini-3.8-flash_failed.json
+16,qwen/qwen3-vl-30b-a3b-instruct,off,63abf50,10,0,none,never says dragon (สัตว์บิน); repetitive,13,0,35.342,51.993,0.002096,16_qwen3-vl-30b-a3b-instruct.json
+17,deepseek/deepseek-v4.1-flash-1017,off,63abf50,10,0,title (probably on the wrong card),only model to switch to เธอ; no Blender card,13,0,11.277,27.505,0.001943,17_deepseek-v4.1-flash-1017.json
+18,google/gemini-3.8-flash,on,ff62fad,10,0,"Blender card (Foundation spelt out), title, logo",title in two lines in a row; most expensive,13,0,43.967,59.93,0.03394,18_gemini-3.8-flash_thinking-on.json
+19,google/gemini-3.8-flash,low,ff62fad,10,0,title,"interprets: memory, snatched, mirage, lonely",13,0,16.086,29.393,0.018914,19_gemini-3.8-flash_thinking-low.json

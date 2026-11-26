@@ -1,0 +1,335 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 2.07,
+   "end": 8.797,
+   "max_seconds": 6.727,
+   "text": "ภูเขาหิมะสูงชันในภูมิประเทศหมอกควัน",
+   "text_en": "Towering snow-covered mountains in a foggy landscape",
+   "speed": 1.0,
+   "tts_seconds": 2.519,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 9.097,
+   "end": 13.959,
+   "max_seconds": 4.862,
+   "text": "หญิงสาวผมดำสวมหน้ากากยืนอยู่บนภูเขาหิมะ",
+   "text_en": "A woman with dark hair and a mask stands on a snowy mountain",
+   "speed": 1.0,
+   "tts_seconds": 2.682,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 14.259,
+   "end": 16.105,
+   "max_seconds": 1.846,
+   "text": "หญิงสาวผมแดงมองด้วยความตกใจ",
+   "text_en": "A woman with red hair looks in shock",
+   "speed": 1.0,
+   "tts_seconds": 1.846,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 16.405,
+   "end": 22.557,
+   "max_seconds": 6.152,
+   "text": "หญิงสาวผมแดงเดินผ่านตรอกซอกซอยที่ถูกทำลาย",
+   "text_en": "The red-haired woman walks through a ruined alley",
+   "speed": 1.0,
+   "tts_seconds": 2.961,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 22.857,
+   "end": 27.36,
+   "max_seconds": 4.503,
+   "text": "หญิงสาวเดินข้ามซากปรักหักพังบนหลังคา",
+   "text_en": "The woman walks across rubble on a rooftop",
+   "speed": 1.0,
+   "tts_seconds": 2.473,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  },
+  {
+   "id": 6,
+   "start": 27.66,
+   "end": 32.964,
+   "max_seconds": 5.304,
+   "text": "หญิงสาวยื่นมือไปหาสัตว์บินที่บินหนี",
+   "text_en": "The woman reaches out to the flying creature",
+   "speed": 1.0,
+   "tts_seconds": 2.055,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    8
+   ]
+  },
+  {
+   "id": 7,
+   "start": 33.264,
+   "end": 38.145,
+   "max_seconds": 4.881,
+   "text": "สัตว์บินขนาดใหญ่โฉบลงมาหาหญิงสาวบนหลังคา",
+   "text_en": "A large flying creature dives toward the woman on the roof",
+   "speed": 1.0,
+   "tts_seconds": 2.763,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 8,
+   "start": 38.445,
+   "end": 43.015,
+   "max_seconds": 4.57,
+   "text": "หญิงสาวยื่นมือออกไปขณะที่สัตว์บินโฉบลงมา",
+   "text_en": "The woman reaches out as the creature dives",
+   "speed": 1.0,
+   "tts_seconds": 2.485,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 43.315,
+   "end": 47.934,
+   "max_seconds": 4.619,
+   "text": "มือของหญิงสาวสัมผัสกับสัตว์บินขณะที่มันลอยอยู่",
+   "text_en": "The woman's hand touches the creature as it floats",
+   "speed": 1.0,
+   "tts_seconds": 2.786,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  },
+  {
+   "id": 10,
+   "start": 48.234,
+   "end": 52.208,
+   "max_seconds": 3.974,
+   "text": "หญิงสาวยื่นมือออกไปในทะเลทรายขณะที่สัตว์บินลอยขึ้น",
+   "text_en": "The woman reaches out in the desert as the creature floats up",
+   "speed": 1.0,
+   "tts_seconds": 2.949,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 13,
+   "retried": 0,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 12,
+   "fixed": 1,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 2,
+   "repeat_dropped": 1,
+   "read": 10
+  },
+  "llm_calls": 3,
+  "llm_input_tokens": 8676,
+  "llm_output_tokens": 1325,
+  "llm_cost_usd": 0.002096,
+  "stage_seconds": {
+   "fetch": 1.031,
+   "probe": 0.017,
+   "shots": 3.164,
+   "pauses": 0.0,
+   "frames": 3.577,
+   "write": 35.342,
+   "timing": 8.621
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 51.993
+ }
+}

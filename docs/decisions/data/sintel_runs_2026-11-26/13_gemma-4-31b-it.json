@@ -1,0 +1,335 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 1.924,
+   "end": 8.704,
+   "max_seconds": 6.78,
+   "text": "ภูเขาหิมะสีขาวโพลนท่ามกลางบรรยากาศมืดสลัว",
+   "text_en": "Snowy mountains in a dim atmosphere.",
+   "speed": 1.0,
+   "tts_seconds": 2.81,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 9.004,
+   "end": 14.235,
+   "max_seconds": 5.231,
+   "text": "หญิงสาวสวมชุดกันหนาวสีน้ำตาลปิดใบหน้าครึ่งล่าง",
+   "text_en": "A young woman in brown winter gear covering her lower face.",
+   "speed": 1.0,
+   "tts_seconds": 2.868,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "start": 14.535,
+   "end": 17.923,
+   "max_seconds": 3.388,
+   "text": "ชายชราเคราสีเทายาว",
+   "text_en": "An old man with a long grey beard.",
+   "speed": 1.0,
+   "tts_seconds": 1.347,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "start": 18.223,
+   "end": 21.696,
+   "max_seconds": 3.473,
+   "text": "ซินเทล หญิงสาวผมสั้นสีแดงทำหน้าตื่นตระหนก",
+   "text_en": "Sintel, a young woman with short red hair, looks startled.",
+   "speed": 1.0,
+   "tts_seconds": 2.554,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "start": 21.996,
+   "end": 23.663,
+   "max_seconds": 1.667,
+   "text": "ซินเทลเดินในตรอกแคบ",
+   "text_en": "Sintel walks through a narrow alley.",
+   "speed": 1.0,
+   "tts_seconds": 1.3,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    5
+   ]
+  },
+  {
+   "id": 6,
+   "start": 23.963,
+   "end": 29.894,
+   "max_seconds": 5.931,
+   "text": "ซินเทลอยู่ในซากปรักหักพัง",
+   "text_en": "Sintel is among ruins.",
+   "speed": 1.0,
+   "tts_seconds": 1.741,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  },
+  {
+   "id": 7,
+   "start": 30.194,
+   "end": 33.15,
+   "max_seconds": 2.956,
+   "text": "ซินเทลยื่นมือออกไปหามังกร",
+   "text_en": "Sintel reaches out her hand to the dragon.",
+   "speed": 1.0,
+   "tts_seconds": 1.695,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    9
+   ]
+  },
+  {
+   "id": 8,
+   "start": 33.45,
+   "end": 38.342,
+   "max_seconds": 4.892,
+   "text": "ซินเทลทำหน้าตกใจเมื่อมังกรพุ่งเข้ามา",
+   "text_en": "Sintel looks shocked as the dragon lunges.",
+   "speed": 1.0,
+   "tts_seconds": 2.392,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 38.642,
+   "end": 43.416,
+   "max_seconds": 4.774,
+   "text": "มังกรบินเข้ามาใกล้หน้าของซินเทล",
+   "text_en": "The dragon flies close to Sintel's face.",
+   "speed": 1.0,
+   "tts_seconds": 2.09,
+   "priority": "medium",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 10,
+   "start": 43.716,
+   "end": 52.208,
+   "max_seconds": 8.492,
+   "text": "ทะเลทรายสีเหลืองกว้างสุดลูกหูลูกตา",
+   "text_en": "A vast yellow desert.",
+   "speed": 1.0,
+   "tts_seconds": 1.985,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "google/gemma-4-31b-it",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 13,
+   "retried": 0,
+   "failed": 0
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 13,
+   "fixed": 0,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 13,
+   "not_chosen": 0,
+   "density_dropped": 3,
+   "repeat_dropped": 0,
+   "read": 10
+  },
+  "llm_calls": 1,
+  "llm_input_tokens": 5707,
+  "llm_output_tokens": 1337,
+  "llm_cost_usd": 0.005617,
+  "stage_seconds": {
+   "fetch": 1.151,
+   "probe": 0.003,
+   "shots": 3.408,
+   "pauses": 0.0,
+   "frames": 3.587,
+   "write": 5.893,
+   "timing": 7.643
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 21.923
+ }
+}

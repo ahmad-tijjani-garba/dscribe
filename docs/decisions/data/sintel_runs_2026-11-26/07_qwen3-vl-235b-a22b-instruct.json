@@ -1,0 +1,335 @@
+{
+ "schema": "dscribe.ad/v1",
+ "video_id": "sintel_trailer",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th",
+  "en"
+ ],
+ "duration": 52.208,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 1.442,
+   "end": 9.582,
+   "max_seconds": 8.14,
+   "text": "ภูเขาหินสูงชันปกคลุมหิมะ หมอกหนาลอยอยู่ทั่วไป ท้องฟ้ามืดครึ้ม",
+   "text_en": "Snow-covered rocky cliffs, thick fog, dark sky.",
+   "speed": 1.0,
+   "tts_seconds": 3.773,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    1
+   ]
+  },
+  {
+   "id": 2,
+   "start": 9.882,
+   "end": 12.111,
+   "max_seconds": 2.229,
+   "text": "ผู้หญิงผมสีแดง หน้าตาตกใจ อยู่ในที่มืด",
+   "text_en": "Red-haired woman, frightened, in darkness.",
+   "speed": 1.0,
+   "tts_seconds": 2.229,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    2
+   ]
+  },
+  {
+   "id": 3,
+   "start": 12.411,
+   "end": 16.382,
+   "max_seconds": 3.971,
+   "text": "ผู้หญิงผมแดงเดินอยู่ในตรอกแคบระหว่างอาคารหินเก่า แสงแดดส่องลงมา",
+   "text_en": "Red-haired woman walks in narrow alley between old stone buildings, sunlight shines.",
+   "speed": 1.0,
+   "tts_seconds": 3.971,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    4
+   ]
+  },
+  {
+   "id": 4,
+   "start": 16.682,
+   "end": 20.223,
+   "max_seconds": 3.541,
+   "text": "ผู้หญิงผมแดงยืนอยู่ในซากปรักหักพัง มองขึ้นไปด้วยความตกใจ",
+   "text_en": "Red-haired woman stands in ruins, looks up in shock.",
+   "speed": 1.0,
+   "tts_seconds": 3.541,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    5
+   ]
+  },
+  {
+   "id": 5,
+   "start": 20.523,
+   "end": 25.792,
+   "max_seconds": 5.269,
+   "text": "ผู้หญิงผมแดงยืนบนซากปรักหักพัง มองเมืองโบราณในระยะไกล",
+   "text_en": "Red-haired woman on ruins, sees ancient city in distance.",
+   "speed": 1.0,
+   "tts_seconds": 3.274,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    6
+   ]
+  },
+  {
+   "id": 6,
+   "start": 26.092,
+   "end": 32.685,
+   "max_seconds": 6.593,
+   "text": "ผู้หญิงผมแดงยื่นมือออกไป ขณะที่สัตว์ปีกบินเข้ามาใกล้",
+   "text_en": "Red-haired woman reaches out as winged creature flies near.",
+   "speed": 1.0,
+   "tts_seconds": 3.053,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    8
+   ]
+  },
+  {
+   "id": 7,
+   "start": 32.985,
+   "end": 37.692,
+   "max_seconds": 4.707,
+   "text": "สัตว์ปีกตัวเล็กบินเข้ามาใกล้ผู้หญิงผมแดง แล้วบินหายไปในอากาศ",
+   "text_en": "Small winged creature flies near woman, then vanishes into air.",
+   "speed": 1.0,
+   "tts_seconds": 3.32,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 8,
+   "start": 37.992,
+   "end": 42.847,
+   "max_seconds": 4.855,
+   "text": "ผู้หญิงผมแดงเดินอยู่บนเนินทรายกว้างใหญ่ ท้องฟ้ามีเมฆบางๆ",
+   "text_en": "Red-haired woman walks on vast sand dune, sky has thin clouds.",
+   "speed": 1.0,
+   "tts_seconds": 3.39,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    10
+   ]
+  },
+  {
+   "id": 9,
+   "start": 43.147,
+   "end": 47.371,
+   "max_seconds": 4.224,
+   "text": "หน้าจอเปลี่ยนเป็นสีดำ ขึ้นโลโก้และชื่อ 'ซินเทล' อยู่ตรงกลาง",
+   "text_en": "Screen turns black, logo and 'SINTEL' appear center.",
+   "speed": 1.0,
+   "tts_seconds": 3.123,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  },
+  {
+   "id": 10,
+   "start": 47.671,
+   "end": 52.208,
+   "max_seconds": 4.537,
+   "text": "หน้าจอขึ้นข้อความ 'โครงการภาพยนตร์เปิดดูเรียน ซินเทล' และรายชื่อผู้สร้าง",
+   "text_en": "Screen shows 'THE DURIAN OPEN MOVIE PROJECT SINTEL' and credits.",
+   "speed": 1.0,
+   "tts_seconds": 4.075,
+   "priority": "high",
+   "between_asr": [
+    null,
+    null
+   ],
+   "shot_ids": [
+    11
+   ]
+  }
+ ],
+ "skipped_gaps": [],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 13.917
+  },
+  {
+   "id": 2,
+   "start": 13.917,
+   "end": 16.5
+  },
+  {
+   "id": 3,
+   "start": 16.5,
+   "end": 17.5
+  },
+  {
+   "id": 4,
+   "start": 17.5,
+   "end": 21.5
+  },
+  {
+   "id": 5,
+   "start": 21.5,
+   "end": 23.792
+  },
+  {
+   "id": 6,
+   "start": 23.792,
+   "end": 25.875
+  },
+  {
+   "id": 7,
+   "start": 25.875,
+   "end": 27.417
+  },
+  {
+   "id": 8,
+   "start": 27.417,
+   "end": 29.958
+  },
+  {
+   "id": 9,
+   "start": 29.958,
+   "end": 32.125
+  },
+  {
+   "id": 10,
+   "start": 32.125,
+   "end": 42.208
+  },
+  {
+   "id": 11,
+   "start": 42.208,
+   "end": 52.208
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 16.5,
+   "shot_ids": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 2,
+   "start": 16.5,
+   "end": 52.208,
+   "shot_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3-vl-235b-a22b-instruct",
+  "rules": "avdesc-rules+wwh+nbtc-2026-11-26b",
+  "prompt_version": "2026-11-26b",
+  "thai_check": {
+   "passed": 10,
+   "retried": 2,
+   "failed": 1
+  },
+  "nbtc_flags": {
+   "checked": 13,
+   "clean": 9,
+   "fixed": 3,
+   "flagged": 0,
+   "flags": {},
+   "english_flags": {}
+  },
+  "tts_fit": {
+   "fitted": 10,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "lines": {
+   "candidates": 12,
+   "not_chosen": 0,
+   "density_dropped": 1,
+   "repeat_dropped": 1,
+   "read": 10
+  },
+  "llm_calls": 4,
+  "llm_input_tokens": 10139,
+  "llm_output_tokens": 2497,
+  "llm_cost_usd": 0.006822,
+  "stage_seconds": {
+   "fetch": 1.245,
+   "probe": 0.003,
+   "shots": 3.283,
+   "pauses": 0.0,
+   "frames": 3.377,
+   "write": 77.563,
+   "timing": 11.418
+  },
+  "errors": [],
+  "warnings": [],
+  "processing_seconds": 97.102
+ }
+}

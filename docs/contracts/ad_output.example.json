@@ -149,7 +149,7 @@
     }
   ],
   "meta": {
-    "model": "qwen/qwen3.8-27b",
+    "model": "qwen/qwen3.5-397b-a17b",
     "rules": "avdesc-rules+wwh+nbtc-draft",
     "prompt_version": "2026-11-26",
     "thai_check": {

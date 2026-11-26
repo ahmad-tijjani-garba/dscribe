@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Decided by CODIA-Lab-KMUTT, 2026-11-26. Not yet built and not yet evaluated on AD; see "Still to verify". |
+| **Status** | Decided by CODIA-Lab-KMUTT, 2026-11-26. **Default replaced on 2026-11-27 by [Decision 0003](0003-default-model-qwen3.5-397b.md)** (Qwen3.5-397B-A17B), after Qwen3.8-27B misspelt Thai in every Replicate test run. |
 | **Applies to** | The AD generation worker (scene description + AD narration), and the Thai version of the narration |
 | **Replaces** | Qwen3-VL-32B (observer) + Qwen3-32B (editor) via Ollama on LANTA; the main project's fine-tuned Qwen3-VL-8B LoRA |
 | **Model** | `Qwen/Qwen3.8-27B` (Hugging Face), `qwen/qwen3.8-27b` (OpenRouter) |
