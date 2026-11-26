@@ -2,6 +2,7 @@
 
     dscribe-ad plan --video in.mp4 --asr asr.json -o out/      stages 1-5: plan.json + one frame grid per slot
     dscribe-ad write --video in.mp4 --asr asr.json -o out/     stages 1-7: + candidates.json (key in AD_LLM_API_KEY)
+    dscribe-ad run --video in.mp4 --asr asr.json -o out/       the whole service: ad.json (dscribe.ad/v1)
     dscribe-ad validate asr.json                              check a transcript against dscribe.asr/v1
     dscribe-ad validate --ad ad.json [--asr asr.json]          check an AD result (and that it never overlaps speech)
 """
@@ -45,6 +46,24 @@ def _write(a) -> int:
     return 0 if not res.errors else 1
 
 
+def _run(a) -> int:
+    """The whole service: dscribe.ad/v1 JSON. Needs AD_LLM_API_KEY and the voice files (AD_VOICE_DIR)."""
+    from .config import Settings
+    from .service import describe
+
+    s = Settings.from_env()
+    ad = describe(a.video, a.asr, a.out, s)
+    out = Path(a.out) / "ad.json"
+    out.write_text(ad.to_json(indent=1), encoding="utf-8")
+    m = ad.meta
+    print(f"{len(ad.segments)} AD lines, {len(ad.skipped_gaps)} pauses skipped, Thai check {m['thai_check']}, "
+          f"fit {m['tts_fit']}, {m['llm_calls']} model calls, ${m['llm_cost_usd']:.4f}, "
+          f"{m['processing_seconds']:.0f} s -> {out}")
+    for e in m.get("errors", []):
+        print("error:", e)
+    return 0
+
+
 def _validate(a) -> int:
     try:
         t = load_transcript_file(a.asr) if a.asr else None
@@ -80,6 +99,11 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--asr", required=True)
     w.add_argument("-o", "--out", required=True)
     w.set_defaults(fn=_write)
+    r = sub.add_parser("run", help="the whole service: ad.json (needs AD_LLM_API_KEY and AD_VOICE_DIR)")
+    r.add_argument("--video", required=True)
+    r.add_argument("--asr", required=True)
+    r.add_argument("-o", "--out", required=True)
+    r.set_defaults(fn=_run)
     v = sub.add_parser("validate", help="check a transcript and/or an AD result against the contracts")
     v.add_argument("asr", nargs="?", help="dscribe.asr/v1 JSON")
     v.add_argument("--ad", help="dscribe.ad/v1 JSON")

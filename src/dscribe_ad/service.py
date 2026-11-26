@@ -2,7 +2,7 @@
 
 `plan()`        stages 1-5 (M1): fetch, probe, shots/scenes, pauses/slots, one frame grid per slot.
 `write_lines()` stages 6-7 (M2): candidate lines from the model, Thai checked.
-Length measurement, scheduling, the fit check and the final output (stages 8-11) come in M3.
+`describe()`    stages 1-11 (M3): + lengths measured with VachanaTTS, WWH scheduling, fit check, dscribe.ad/v1.
 """
 
 from __future__ import annotations
@@ -19,11 +19,13 @@ import httpx
 
 from . import media
 from .config import Settings
-from .contracts import Scene, Shot, SkippedGap, Transcript
+from .contracts import AdResult, AdSegment, Scene, Shot, SkippedGap, Transcript, TtsInfo
 from .fetch import fetch_transcript, fetch_video
 from .llm import LLMClient, LLMConfig
 from .pauses import Gap, Slot, find_gaps, plan_slots
+from .scheduler import ScheduleResult, WordRate, fit_check, schedule_lines
 from .shots import shots_and_scenes
+from .tts import VachanaVoice, Voice
 from .writer import WriteResult, write
 
 log = logging.getLogger("dscribe_ad")
@@ -141,6 +143,76 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
     log.info("write: %d candidates, %d slots skipped, Thai check %s, %d calls, $%.4f", len(res.candidates),
              len(res.skipped), res.thai_check, res.usage.calls, res.usage.cost_usd)
     return res
+
+
+PRIORITY = {3: "high", 2: "medium", 1: "low"}
+RULES_VERSION = "avdesc-rules+wwh+nbtc-draft"
+PROMPT_VERSION = "2026-11-26"
+
+
+def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,
+             client: Optional[httpx.Client] = None, voice: Optional[Voice] = None) -> AdResult:
+    """The whole service, stages 1-11: video + transcript in, dscribe.ad/v1 out."""
+    s = s or Settings.from_env()
+    t_start = time.perf_counter()
+    languages = [x.strip() for x in s.languages.split(",") if x.strip()] or ["th"]
+    primary = languages[0]
+    p = plan(video_src, asr_src, workdir, s, client)                                  # 1-5
+    w = write_lines(p, s, client)                                                     # 6-7
+    t0 = time.perf_counter()
+    if primary == "th":
+        voice = voice or VachanaVoice(s.voice_dir, s.voice, s.noise_scale, s.noise_w_scale)
+    else:
+        voice = voice or WordRate(s.en_words_per_sec)
+    sched = schedule_lines(w.candidates, p.slots, p.gaps, voice, s, primary)          # 8-9
+    sched = fit_check(sched, p.gaps, voice, s)                                        # 10
+    p.seconds["timing"] = round(time.perf_counter() - t0, 3)
+    result = build_result(p, w, sched, s, languages, voice)                           # 11
+    result.meta["processing_seconds"] = round(time.perf_counter() - t_start, 3)
+    return AdResult.model_validate(result.model_dump(by_alias=True))                  # validated before return
+
+
+def build_result(p: Plan, w: WriteResult, sched: ScheduleResult, s: Settings, languages: list[str],
+                 voice: Voice) -> AdResult:
+    by_slot = {sl.id: sl for sl in p.slots}
+    segments = []
+    for k, c in enumerate(sorted(sched.choices, key=lambda c: c.start), 1):
+        sl = by_slot[c.slot_id]
+        g = p.gaps[c.gap]
+        start, end = round(c.start, 3), round(c.limit, 3)
+        segments.append(AdSegment(
+            id=k, start=start, end=end, max_seconds=round(end - start, 3), text=c.text,
+            text_en=c.text_en if ("en" in languages and languages[0] != "en") else None,
+            speed=round(c.speed, 3), tts_seconds=c.seconds, priority=PRIORITY.get(c.importance, "low"),
+            between_asr=(g.before, g.after), shot_ids=sl.shot_ids))
+
+    # pauses that got no line, with the most telling reason among their slots
+    narrated = {c.gap for c in sched.choices}
+    reason_of = {**w.skipped, **{sid: "does_not_fit" for sid in sched.does_not_fit}}
+    skipped = list(p.skipped_gaps)
+    for gi, g in enumerate(p.gaps):
+        if gi in narrated:
+            continue
+        reasons = {reason_of.get(sl.id, "no_line") for sl in p.slots if sl.gap == gi}
+        reason = next((r for r in ("model_error", "thai_check_failed", "does_not_fit") if r in reasons), "no_line")
+        skipped.append(SkippedGap(start=g.raw[0], end=g.raw[1], reason=reason))
+    skipped.sort(key=lambda x: x.start)
+
+    is_vachana = isinstance(voice, VachanaVoice)
+    tts = TtsInfo(engine="pythaitts/vachana" if is_vachana else "estimate",
+                  engine_version="vachanatts 0.0.7" if is_vachana else None, voice=voice.name,
+                  noise_scale=s.noise_scale, noise_w_scale=s.noise_w_scale, max_speed=s.max_speed)
+    meta = {
+        "model": s.vlm_model, "rules": RULES_VERSION, "prompt_version": PROMPT_VERSION,
+        "thai_check": w.thai_check, "tts_fit": sched.fit,
+        "lines": {"candidates": len(w.candidates), "not_chosen": len(sched.not_chosen),
+                  "density_dropped": len(sched.density_dropped), "read": len(segments)},
+        "llm_calls": w.usage.calls, "llm_input_tokens": w.usage.input_tokens,
+        "llm_output_tokens": w.usage.output_tokens, "llm_cost_usd": round(w.usage.cost_usd, 6),
+        "stage_seconds": p.seconds, "errors": w.errors, "warnings": p.warnings,
+    }
+    return AdResult(video_id=p.transcript.video_id, language=languages[0], languages=languages, duration=p.duration,
+                    tts=tts, segments=segments, skipped_gaps=skipped, shots=p.shots, scenes=p.scenes, meta=meta)
 
 
 def write_candidates(res: WriteResult, out: str | Path) -> Path:

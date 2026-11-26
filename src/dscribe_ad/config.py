@@ -49,6 +49,16 @@ class Settings:
     thai_retries: int = 3
     thai_chars_per_sec: float = 11.0                        # rough Thai narration rate, only to guide the model
     en_words_per_sec: float = 2.5
+    # timing (stages 8-10): our own VachanaTTS measures every Thai line
+    voice: str = "th_f_1"                                   # th_f_1 | th_f_2 | th_m_1 | th_m_2
+    voice_dir: str = "/opt/vachana"                         # holds voices/<voice>.onnx and voices/speaker_config.json
+    noise_scale: float = 0.667
+    noise_w_scale: float = 0.0                              # 0 = no random variation in timing (repeatable lengths)
+    max_speed: float = 1.15                                 # largest speed-up offered to the scheduler
+    wwh_delta_sec: float = 10.0                             # a line's middle stays within this of its event's middle
+    wwh_centre: bool = True                                 # move lines towards their event within their pause
+    max_lines_per_min: str = "sparse:2,standard:6,dense:12" # density cap per 60 s window
+    fit_tolerance_sec: float = 0.05
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, **overrides) -> "Settings":
@@ -57,6 +67,15 @@ class Settings:
         for f in dataclasses.fields(cls):
             raw = env.get(f"AD_{f.name.upper()}")
             if raw is not None:
-                values[f.name] = raw if isinstance(f.default, str) else type(f.default)(raw)
+                if isinstance(f.default, bool):
+                    values[f.name] = raw.strip().lower() in ("1", "true", "yes", "on")
+                elif isinstance(f.default, str):
+                    values[f.name] = raw
+                else:
+                    values[f.name] = type(f.default)(raw)
         values.update(overrides)
         return cls(**values)
+
+    def lines_per_min(self) -> float:
+        caps = dict(p.split(":") for p in self.max_lines_per_min.split(",") if ":" in p)
+        return float(caps.get(self.density, caps.get("standard", 6)))
