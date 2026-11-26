@@ -181,4 +181,4 @@ def test_text_model_setting_gives_a_second_client():
 
 def test_system_prompt_has_density_and_thai_rules():
     p = system_prompt(Settings(density="sparse"))
-    assert "1-2 lines per minute" in p and "Thai script only" in p and '{"lines"' in p
+    assert "2-3 lines per minute" in p and "Thai script only" in p and '{"lines"' in p
