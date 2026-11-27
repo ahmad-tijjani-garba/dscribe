@@ -8,7 +8,7 @@ These are example files for NECTEC-A-MED's integration. The content is invented:
 All text is UTF-8.
 
 **v2 changes (2026-11-27, at NECTEC-A-MED's request):**
-- the narration is in the transcript's `language` (only `th` for now);
+- the narration is in Thai (`languages` = `th`, the default); the transcript's `language` does not change it;
 - `start` and `end` are in milliseconds, under the same names;
 - `text_en` and `between_asr` are removed;
 - the service needs only segment times: word times and speakers are optional, since their Thai ASR does not give
@@ -55,7 +55,7 @@ Required fields (what NECTEC-A-MED uses):
 | `start` | Start speaking here, in **milliseconds** |
 | `end` | Latest end, in **milliseconds**; dialogue resumes soon after. The measured audio ends at `start + tts_seconds × 1000`, which is never later than this. |
 | `max_seconds` | `(end − start) / 1000`: the time available, in seconds |
-| `text` | Narration in the transcript's `language` (Thai for now). Thai-script and NBTC checks passed. |
+| `text` | Narration in Thai. Thai-script and NBTC checks passed. |
 
 Optional fields (sent; NECTEC-A-MED stores them but does not use them yet):
 
@@ -81,7 +81,7 @@ Other parts of the output:
 
 ## Request to Replicate
 - `video_url`, `asr_url`: signed links.
-- `languages`: `auto` (default: the transcript's `language`), or `th` / `en` to force one.
+- `languages`: `th` (default). `en` is possible, but English timing is only estimated.
 - `density`: how much narration (`sparse` / `standard` / `dense`).
 - `openrouter_api_key`: a secret input. It is never stored in the code, the image or the public repo.
 
@@ -90,7 +90,7 @@ Returns the `dscribe.ad/v2` JSON.
 ## Questions back to NECTEC-A-MED
 1. ~~Is the dialogue Thai, English, or mixed?~~ **Answered 2026-11-27: Thai** (their VAD/ASR is Thai, so `language` is
    `th`). The service is built for this; it is not yet tested on a clip with Thai dialogue.
-2. ~~Narration in Thai only, or Thai + English?~~ **Answered 2026-11-27:** in the transcript's language (Thai for now).
+2. ~~Narration in Thai only, or Thai + English?~~ **Answered 2026-11-27:** Thai only.
 3. Will your TTS use VachanaTTS (PyThaiTTS) with the voice and speed we send? Then our measured timing carries over exactly.
    If not, which engine and voice, so we can measure with the same one, or should we send our audio files?
 4. Longest video length? Replicate runs have time limits.

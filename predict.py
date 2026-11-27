@@ -3,7 +3,7 @@
 Authors: CODIA-Lab-KMUTT. Funder: NECTEC-A-MED.
 
 In:  a signed link to the video (720p MP4) and a signed link to its transcript (dscribe.asr/v1 JSON).
-Out: ad.json (dscribe.ad/v2, times in milliseconds): narration in the transcript's language placed in the pauses,
+Out: ad.json (dscribe.ad/v2, times in milliseconds): Thai narration placed in the pauses,
      every Thai line measured with the chosen VachanaTTS voice, so the downstream TTS reads it as given.
      See docs/contracts/README.md.
 
@@ -40,8 +40,8 @@ class Predictor(BasePredictor):
         openrouter_api_key: Secret = Input(
             default=None, description="OpenRouter API key (secret; never stored). Not needed for dry_run."),
         languages: str = Input(
-            default="auto", choices=["auto", "th", "en"],
-            description="Narration language: auto = the transcript's `language` (th for now); th or en to force one."),
+            default="th", choices=["th", "en"],
+            description="Narration language: Thai (default). English is possible but its timing is only estimated."),
         density: str = Input(
             default="standard", choices=["sparse", "standard", "dense"], description="How much narration."),
         voice: str = Input(

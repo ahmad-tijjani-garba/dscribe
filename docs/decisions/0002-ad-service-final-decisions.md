@@ -14,7 +14,7 @@
 2. **Input:** a signed S3 link to the video (720p H.264 MP4; 480p minimum) and a link to NECTEC-A-MED's transcript
    JSON (`dscribe.asr/v1`), with VAD already applied.
 3. **Output:** narration JSON (`dscribe.ad/v1`; **changed 2026-11-27 to `dscribe.ad/v2`** at NECTEC-A-MED's request:
-   start / end in milliseconds, no `text_en` or `between_asr`, narration in the transcript's language; see
+   start / end in milliseconds, no `text_en` or `between_asr`, Thai narration; see
    [`../contracts/README.md`](../contracts/README.md)) in the same shape as the transcript. Each segment has `start`, `end`,
    `max_seconds`, `text` (Thai), `text_en`, `est_seconds`, `max_speed`, `priority`. The output also includes
    `skipped_gaps`, `shots`, `scenes` and `meta`.

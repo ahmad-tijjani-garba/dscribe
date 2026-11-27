@@ -142,9 +142,7 @@ def llm_clients(s: Settings, client: Optional[httpx.Client] = None) -> tuple[LLM
 
 
 def narration_languages(s: Settings, t: Transcript) -> list[str]:
-    """Settings.narration_languages, with a warning when the transcript's language is not supported."""
-    if s.languages.strip() in ("", "auto") and (t.language or "th").split("-")[0].lower() not in ("th", "en"):
-        log.warning("transcript language %r is not supported for narration; using Thai", t.language)
+    """The narration language (Settings.narration_languages: Thai by default, whatever the transcript says)."""
     return s.narration_languages(t.language)
 
 

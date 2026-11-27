@@ -10,8 +10,8 @@
 
 ## 1. What it does
 
-The service takes a video and its transcript and returns timed audio description (AD) in the transcript's language
-(Thai for now; output `dscribe.ad/v2`, times in milliseconds, since 2026-11-27).
+The service takes a video and its transcript and returns timed audio description (AD) in Thai (output `dscribe.ad/v2`,
+times in milliseconds, since 2026-11-27).
 The timing is final: every Thai line has already been measured with the same voice the downstream TTS uses, so it fits
 its pause.
 
@@ -41,7 +41,7 @@ It is one worker in NECTEC-A-MED's DScribe system:
 |---|---|---|---|
 | `video_url` | string | required | Signed S3 link to the MP4 (720p H.264; 480p minimum) |
 | `asr_url` | string | required | Signed link to the transcript, `dscribe.asr/v1` |
-| `languages` | string | `auto` | `auto` = the transcript's `language`; `th` or `en` to force one |
+| `languages` | string | `th` | Narration language: Thai (`en` possible, timing estimated) |
 | `density` | string | `standard` | `sparse` / `standard` / `dense` |
 | `voice` | string | `th_f_1` | VachanaTTS voice used to measure timing (`th_f_1`, `th_f_2`, `th_m_1`, `th_m_2`) |
 | `openrouter_api_key` | Secret | required | Never logged, never stored |
@@ -220,7 +220,7 @@ no Whisper, Demucs, PyTorch or web app:
 | Question | Who |
 |---|---|
 | ~~Is the dialogue Thai, English or mixed?~~ **Answered 2026-11-27: Thai** (their VAD/ASR is Thai) | NECTEC-A-MED |
-| ~~Narration in Thai only, or Thai + English?~~ **Answered 2026-11-27:** the transcript's language (Thai for now) | NECTEC-A-MED |
+| ~~Narration in Thai only, or Thai + English?~~ **Answered 2026-11-27:** Thai only | NECTEC-A-MED |
 | Will their TTS use VachanaTTS with our voice and speed? Otherwise which engine, or should we send audio? | NECTEC-A-MED |
 | Longest video length? | NECTEC-A-MED |
 | Is the key sent with every request, or set once on the model? | NECTEC-A-MED |

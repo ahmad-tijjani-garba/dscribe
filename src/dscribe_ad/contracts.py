@@ -4,7 +4,7 @@ dscribe.asr/v1  transcript in (VAD + ASR already done by DScribe): times in seco
 dscribe.ad/v2   timed audio description out, read as given by DScribe's TTS: every `start` / `end` is an integer
                 number of milliseconds from the start of the video; `duration`, `max_seconds` and `tts_seconds` stay
                 in seconds. v2 (2026-11-27, NECTEC-A-MED's request): milliseconds, no `text_en`, no `between_asr`,
-                narration in the transcript's language.
+                narration in Thai.
 
 Shot, Scene and SkippedGap (seconds) are the service's own records (plan.json); AdShot, AdScene and AdSkippedGap
 (milliseconds) are what the AD output carries. Validation errors name the field that is wrong.
@@ -139,7 +139,7 @@ class AdSegment(BaseModel):
     start: int = Field(ge=0)                       # milliseconds
     end: int = Field(ge=0)                         # milliseconds
     max_seconds: float = Field(gt=0)               # (end - start) / 1000
-    text: str = Field(min_length=1)                # in the transcript's language
+    text: str = Field(min_length=1)                # narration (Thai)
     speed: float = Field(default=1.0, ge=1.0)
     tts_seconds: float = Field(gt=0)
     priority: Literal["high", "medium", "low"] = "medium"

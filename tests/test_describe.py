@@ -68,15 +68,13 @@ def test_english_only(clip, tmp_path):
     assert ad.tts.engine == "estimate"
 
 
-def test_narration_follows_the_transcript_language(clip, tmp_path):
-    # default languages "auto": a transcript marked "en" gives English narration, "th" gives Thai
+def test_narration_is_thai_whatever_the_transcript_language(clip, tmp_path):
+    # decided 2026-11-27: Thai narration by default; the transcript's `language` does not change it
     video, asr = clip
     body = json.loads(asr.read_text(encoding="utf-8"))
     body["language"] = "en"
     asr_en = tmp_path / "asr_en.json"
     asr_en.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
-    ad = describe(video, asr_en, tmp_path / "w1", Settings(llm_api_key="sk-test"), FakeLLM([_answer]).client())
-    assert ad.language == "en" and ad.languages == ["en"] and ad.segments[0].text.startswith("A woman")
-    ad = describe(video, asr, tmp_path / "w2", Settings(llm_api_key="sk-test"), FakeLLM([_answer]).client(),
+    ad = describe(video, asr_en, tmp_path / "w1", Settings(llm_api_key="sk-test"), FakeLLM([_answer]).client(),
                   FakeVoice())
-    assert ad.language == "th" and ad.segments[0].text.startswith("ผู้หญิง")
+    assert ad.language == "th" and ad.languages == ["th"] and ad.segments[0].text.startswith("ผู้หญิง")

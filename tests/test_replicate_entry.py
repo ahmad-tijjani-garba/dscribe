@@ -157,7 +157,7 @@ def test_cog_inputs_are_literals_matching_the_service():
         assert isinstance(d, ast.Call) and getattr(d.func, "id", "") == "Input", arg.arg
         inputs[arg.arg] = {k.arg: ast.literal_eval(k.value) for k in d.keywords}   # raises if not a literal
     assert inputs["languages"]["choices"] == LANGUAGES and inputs["density"]["choices"] == DENSITIES
-    assert inputs["languages"]["default"] == "auto"                          # the transcript's language
+    assert inputs["languages"]["default"] == "th"                            # Thai narration by default
     assert inputs["voice"]["choices"] == VOICES and inputs["model"]["default"] == DEFAULT_MODEL
     assert inputs["model"]["choices"] == MODELS and DEFAULT_MODEL == MODELS[0]
     assert inputs["custom_model"]["default"] == ""

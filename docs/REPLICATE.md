@@ -20,7 +20,7 @@ The OpenRouter key is **not** a build secret. It is given on each prediction as 
 | `video_url` | required | Signed link to the MP4 (720p recommended, 480p minimum) |
 | `asr_url` | required | Signed link to the transcript, `dscribe.asr/v1` |
 | `openrouter_api_key` | — | Secret. Required except for `dry_run` |
-| `languages` | `auto` | `auto` = the transcript's `language` (Thai for now); `th` or `en` to force one |
+| `languages` | `th` | Narration language: Thai. `en` is possible, but English timing is only estimated. |
 | `density` | `standard` | `sparse` / `standard` / `dense` |
 | `voice` | `th_f_1` | VachanaTTS voice used to measure the timing (`th_f_1`, `th_f_2`, `th_m_1`, `th_m_2`). The downstream TTS should use the same voice. NBTC 4.1: prefer the other gender from the programme's main voice. |
 | `model` | `qwen/qwen3.5-397b-a17b` | Dropdown of vision-language models on OpenRouter (see **Models** below) |
@@ -45,7 +45,7 @@ out = replicate.run("<your-username>/dscribe", input={
     "video_url": "<signed MP4 link>",
     "asr_url": "<signed transcript link>",
     "openrouter_api_key": "<key>",     # better: read it from an environment variable, never write it in code
-    "languages": "auto",
+    "languages": "th",
 })
 print(out)                            # link to ad.json
 ```

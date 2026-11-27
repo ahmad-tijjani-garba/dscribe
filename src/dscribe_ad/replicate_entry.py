@@ -24,7 +24,7 @@ from .llm import THINKING, LLMError
 from .service import describe, plan, write_plan
 from .tts import Voice, VoiceError
 
-LANGUAGES = ["auto", "th", "en"]          # auto = the transcript's language (default since 2026-11-27)
+LANGUAGES = ["th", "en"]                  # narration language; Thai is the default (2026-11-27)
 DENSITIES = ["sparse", "standard", "dense"]
 VOICES = ["th_f_1", "th_f_2", "th_m_1", "th_m_2"]
 DEFAULT_MODEL = "qwen/qwen3.5-397b-a17b"      # decision 0003
@@ -66,7 +66,7 @@ class PredictionError(RuntimeError):
     """A clear message for the caller; never contains the API key or a link's signature."""
 
 
-def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "auto",
+def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "th",
                    density: str = "standard", voice: str = "th_f_1", api_key: str = "",
                    model: str = DEFAULT_MODEL, dry_run: bool = False, client: Optional[httpx.Client] = None,
                    tts: Optional[Voice] = None, custom_model: str = "", thinking: str = "off") -> Path:
