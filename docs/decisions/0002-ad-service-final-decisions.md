@@ -13,7 +13,9 @@
    or OpenRouter.
 2. **Input:** a signed S3 link to the video (720p H.264 MP4; 480p minimum) and a link to NECTEC-A-MED's transcript
    JSON (`dscribe.asr/v1`), with VAD already applied.
-3. **Output:** narration JSON (`dscribe.ad/v1`) in the same shape as the transcript. Each segment has `start`, `end`,
+3. **Output:** narration JSON (`dscribe.ad/v1`; **changed 2026-11-27 to `dscribe.ad/v2`** at NECTEC-A-MED's request:
+   start / end in milliseconds, no `text_en` or `between_asr`, narration in the transcript's language; see
+   [`../contracts/README.md`](../contracts/README.md)) in the same shape as the transcript. Each segment has `start`, `end`,
    `max_seconds`, `text` (Thai), `text_en`, `est_seconds`, `max_speed`, `priority`. The output also includes
    `skipped_gaps`, `shots`, `scenes` and `meta`.
 
@@ -73,7 +75,7 @@
 ### Delivery
 13. **Replicate:** a new, lean, **CPU-only** model (no models inside), built from the **private** GitHub repo
     `dscribe` through Replicate's GitHub connection. Inputs: `video_url`, `asr_url`,
-    `languages`, `density`, `voice`, `openrouter_api_key` (secret). Returns `dscribe.ad/v1` JSON.
+    `languages`, `density`, `voice`, `openrouter_api_key` (secret). Returns `dscribe.ad/v1` JSON (now `dscribe.ad/v2`).
 14. **Where the work happens:**
     - in the `dscribe` repo, as its own package (`dscribe_ad`); code reused from avdesc is copied and trimmed;
     - the avdesc research project is not changed;
@@ -85,7 +87,7 @@
 | Item | Waiting on |
 |---|---|
 | ~~One step or two steps~~ | **Decided 2026-11-26: one step.** C had the best wording, was fastest and used about half the output tokens (table below). |
-| Dialogue language; narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | NECTEC-A-MED (see [`../contracts/README.md`](../contracts/README.md)) |
+| ~~Dialogue language~~ (**answered 2026-11-27: Thai**); narration languages (Thai only or Thai + English); can TTS speed up and return durations; longest video length; how the key is passed | NECTEC-A-MED (see [`../contracts/README.md`](../contracts/README.md)) |
 | ~~NBTC guideline document~~ | **Received 2026-11-26** and applied: prompt rules + code checks, mapped clause by clause in [`../nbtc/README.md`](../nbtc/README.md). |
 | WWH scheduler: decided, copy the file only (done in the avdesc fork; goes into `dscribe_ad` unchanged) | Done |
 | Evaluation on REFRAMED validation clips: AD quality with the official scorer, Thai pass rate, speed. Uses part of the $30, and research clips' frames go to OpenRouter. | CODIA-Lab-KMUTT's OK |

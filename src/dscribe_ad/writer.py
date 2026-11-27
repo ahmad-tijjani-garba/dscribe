@@ -176,7 +176,7 @@ def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: 
           text_llm: Optional[LLMClient] = None, scene_starts: Optional[list[float]] = None) -> WriteResult:
     res = WriteResult()
     text_llm = text_llm or llm
-    want_thai = "th" in [x.strip() for x in s.languages.split(",")]
+    want_thai = "th" in s.narration_languages(transcript.language)
     system = system_prompt(s)
     previous: list[str] = []
     queue = [slots[i:i + s.slots_per_call] for i in range(0, len(slots), s.slots_per_call)]

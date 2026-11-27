@@ -2,7 +2,7 @@
 
     dscribe-ad plan --video in.mp4 --asr asr.json -o out/      stages 1-5: plan.json + one frame grid per slot
     dscribe-ad write --video in.mp4 --asr asr.json -o out/     stages 1-7: + candidates.json (key in AD_LLM_API_KEY)
-    dscribe-ad run --video in.mp4 --asr asr.json -o out/       the whole service: ad.json (dscribe.ad/v1)
+    dscribe-ad run --video in.mp4 --asr asr.json -o out/       the whole service: ad.json (dscribe.ad/v2)
     dscribe-ad validate asr.json                              check a transcript against dscribe.asr/v1
     dscribe-ad validate --ad ad.json [--asr asr.json]          check an AD result (and that it never overlaps speech)
 """
@@ -47,7 +47,7 @@ def _write(a) -> int:
 
 
 def _run(a) -> int:
-    """The whole service: dscribe.ad/v1 JSON. Needs AD_LLM_API_KEY and the voice files (AD_VOICE_DIR)."""
+    """The whole service: dscribe.ad/v2 JSON. Needs AD_LLM_API_KEY and the voice files (AD_VOICE_DIR)."""
     from .config import Settings
     from .service import describe
 
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     r.set_defaults(fn=_run)
     v = sub.add_parser("validate", help="check a transcript and/or an AD result against the contracts")
     v.add_argument("asr", nargs="?", help="dscribe.asr/v1 JSON")
-    v.add_argument("--ad", help="dscribe.ad/v1 JSON")
+    v.add_argument("--ad", help="dscribe.ad/v2 JSON")
     v.set_defaults(fn=_validate)
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")

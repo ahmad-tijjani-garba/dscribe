@@ -1,170 +1,149 @@
 {
-  "schema": "dscribe.ad/v1",
-  "video_id": "demo-cafe-001",
-  "source_asr_schema": "dscribe.asr/v1",
-  "language": "th",
-  "languages": [
-    "th",
-    "en"
-  ],
-  "duration": 36.0,
-  "tts": {
-    "engine": "pythaitts/vachana",
-    "engine_version": "pythaitts 1.0.0, vachanatts 0.0.7",
-    "voice": "th_f_1",
-    "sample_rate": 22050,
-    "noise_scale": 0.667,
-    "noise_w_scale": 0.0,
-    "max_speed": 1.15,
-    "timing_decided_by": "ad_service"
+ "schema": "dscribe.ad/v2",
+ "video_id": "demo-cafe-001",
+ "source_asr_schema": "dscribe.asr/v1",
+ "language": "th",
+ "languages": [
+  "th"
+ ],
+ "duration": 36.0,
+ "tts": {
+  "engine": "pythaitts/vachana",
+  "engine_version": "pythaitts 1.0.0, vachanatts 0.0.7",
+  "voice": "th_f_1",
+  "sample_rate": 22050,
+  "noise_scale": 0.667,
+  "noise_w_scale": 0.0,
+  "max_speed": 1.15,
+  "timing_decided_by": "ad_service"
+ },
+ "segments": [
+  {
+   "id": 1,
+   "start": 300,
+   "end": 3850,
+   "max_seconds": 3.55,
+   "text": "ฝนสาดกระจกร้านกาแฟยามค่ำคืน",
+   "speed": 1.0,
+   "tts_seconds": 2.078,
+   "priority": "high",
+   "shot_ids": [
+    1
+   ]
   },
-  "segments": [
-    {
-      "id": 1,
-      "start": 0.3,
-      "end": 3.85,
-      "max_seconds": 3.55,
-      "text": "ฝนสาดกระจกร้านกาแฟยามค่ำคืน",
-      "text_en": "Rain streaks a café window at night.",
-      "speed": 1.0,
-      "tts_seconds": 2.078,
-      "priority": "high",
-      "between_asr": [
-        null,
-        1
-      ],
-      "shot_ids": [
-        1
-      ]
-    },
-    {
-      "id": 2,
-      "start": 8.45,
-      "end": 15.25,
-      "max_seconds": 6.8,
-      "text": "หญิงสาวในเสื้อกันฝนสีเหลืองที่เปียกชุ่ม นั่งลงตรงข้ามชายสูงวัย เขาปิดสมุดบันทึก",
-      "text_en": "A young woman in a wet yellow raincoat sits down opposite an older man. He closes his notebook.",
-      "speed": 1.0,
-      "tts_seconds": 4.563,
-      "priority": "high",
-      "between_asr": [
-        2,
-        3
-      ],
-      "shot_ids": [
-        2,
-        3
-      ]
-    },
-    {
-      "id": 3,
-      "start": 19.55,
-      "end": 26.75,
-      "max_seconds": 7.2,
-      "text": "เธอเลื่อนรูปถ่ายเก่าซีดข้ามโต๊ะ เขาจ้องมองรูปนั้นนิ่ง",
-      "text_en": "She slides a faded photograph across the table. He stares at it.",
-      "speed": 1.0,
-      "tts_seconds": 2.961,
-      "priority": "high",
-      "between_asr": [
-        3,
-        4
-      ],
-      "shot_ids": [
-        4,
-        5
-      ]
-    },
-    {
-      "id": 4,
-      "start": 30.45,
-      "end": 35.8,
-      "max_seconds": 5.35,
-      "text": "มือของเขาสั่น เขาเงยหน้ามองเธอ",
-      "text_en": "His hand trembles. He looks up at her.",
-      "speed": 1.0,
-      "tts_seconds": 1.985,
-      "priority": "medium",
-      "between_asr": [
-        4,
-        null
-      ],
-      "shot_ids": [
-        6
-      ]
-    }
-  ],
-  "skipped_gaps": [
-    {
-      "start": 6.4,
-      "end": 7.0,
-      "reason": "too_short"
-    }
-  ],
-  "shots": [
-    {
-      "id": 1,
-      "start": 0.0,
-      "end": 4.0
-    },
-    {
-      "id": 2,
-      "start": 4.0,
-      "end": 11.2
-    },
-    {
-      "id": 3,
-      "start": 11.2,
-      "end": 19.4
-    },
-    {
-      "id": 4,
-      "start": 19.4,
-      "end": 23.1
-    },
-    {
-      "id": 5,
-      "start": 23.1,
-      "end": 30.3
-    },
-    {
-      "id": 6,
-      "start": 30.3,
-      "end": 36.0
-    }
-  ],
-  "scenes": [
-    {
-      "id": 1,
-      "start": 0.0,
-      "end": 36.0,
-      "shot_ids": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ]
-    }
-  ],
-  "meta": {
-    "model": "qwen/qwen3.5-397b-a17b",
-    "rules": "avdesc-rules+wwh+nbtc-draft",
-    "prompt_version": "2026-11-26",
-    "thai_check": {
-      "passed": 4,
-      "retried": 1,
-      "failed": 0
-    },
-    "tts_fit": {
-      "fitted": 4,
-      "shortened": 0,
-      "sped_up": 0,
-      "dropped": 0
-    },
-    "processing_seconds": 48.2,
-    "llm_cost_usd": 0.0031,
-    "lengths_measured": "VachanaTTS th_f_1, noise_w_scale 0, LANTA 2026-11-26"
+  {
+   "id": 2,
+   "start": 8450,
+   "end": 15250,
+   "max_seconds": 6.8,
+   "text": "หญิงสาวในเสื้อกันฝนสีเหลืองที่เปียกชุ่ม นั่งลงตรงข้ามชายสูงวัย เขาปิดสมุดบันทึก",
+   "speed": 1.0,
+   "tts_seconds": 4.563,
+   "priority": "high",
+   "shot_ids": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 3,
+   "start": 19550,
+   "end": 26750,
+   "max_seconds": 7.2,
+   "text": "เธอเลื่อนรูปถ่ายเก่าซีดข้ามโต๊ะ เขาจ้องมองรูปนั้นนิ่ง",
+   "speed": 1.0,
+   "tts_seconds": 2.961,
+   "priority": "high",
+   "shot_ids": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": 4,
+   "start": 30450,
+   "end": 35800,
+   "max_seconds": 5.35,
+   "text": "มือของเขาสั่น เขาเงยหน้ามองเธอ",
+   "speed": 1.0,
+   "tts_seconds": 1.985,
+   "priority": "medium",
+   "shot_ids": [
+    6
+   ]
   }
+ ],
+ "skipped_gaps": [
+  {
+   "start": 6400,
+   "end": 7000,
+   "reason": "too_short"
+  }
+ ],
+ "shots": [
+  {
+   "id": 1,
+   "start": 0,
+   "end": 4000
+  },
+  {
+   "id": 2,
+   "start": 4000,
+   "end": 11200
+  },
+  {
+   "id": 3,
+   "start": 11200,
+   "end": 19400
+  },
+  {
+   "id": 4,
+   "start": 19400,
+   "end": 23100
+  },
+  {
+   "id": 5,
+   "start": 23100,
+   "end": 30300
+  },
+  {
+   "id": 6,
+   "start": 30300,
+   "end": 36000
+  }
+ ],
+ "scenes": [
+  {
+   "id": 1,
+   "start": 0,
+   "end": 36000,
+   "shot_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ ],
+ "meta": {
+  "model": "qwen/qwen3.5-397b-a17b",
+  "rules": "avdesc-rules+wwh+nbtc-draft",
+  "prompt_version": "2026-11-26",
+  "thai_check": {
+   "passed": 4,
+   "retried": 1,
+   "failed": 0
+  },
+  "tts_fit": {
+   "fitted": 4,
+   "shortened": 0,
+   "sped_up": 0,
+   "dropped": 0
+  },
+  "processing_seconds": 48.2,
+  "llm_cost_usd": 0.0031,
+  "lengths_measured": "VachanaTTS th_f_1, noise_w_scale 0, LANTA 2026-11-26"
+ }
 }

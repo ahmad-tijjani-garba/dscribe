@@ -58,7 +58,8 @@ class Settings:
                                                             # '{"reasoning_effort": "none"}' (turns thinking off)
     # writing (stages 6-7)
     density: str = "standard"                               # sparse | standard | dense
-    languages: str = "th,en"
+    languages: str = "auto"                                 # auto = the transcript's `language` (NECTEC-A-MED, 2026-11-27);
+                                                            # or th / en to force one
     thai_retries: int = 3
     thai_chars_per_sec: float = 11.0                        # rough Thai narration rate, only to guide the model
     en_words_per_sec: float = 2.5
@@ -76,6 +77,14 @@ class Settings:
     repeat_similarity: float = 0.8                          # a line sharing this share of its character pairs with
     repeat_window_sec: float = 20.0                         # a line read up to this long before is dropped (0 = off)
     tts_threads: int = 0                                    # voice threads; 0 = as many CPUs as the container may use
+
+    def narration_languages(self, transcript_language: str | None) -> list[str]:
+        """The narration language(s): the transcript's own `language` when `languages` is `auto` (the default),
+        else the setting. Only th and en are supported; anything else falls back to th."""
+        if self.languages.strip() in ("", "auto"):
+            lang = (transcript_language or "th").split("-")[0].lower()
+            return [lang if lang in ("th", "en") else "th"]
+        return [x.strip() for x in self.languages.split(",") if x.strip()] or ["th"]
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, **overrides) -> "Settings":

@@ -20,7 +20,7 @@ The OpenRouter key is **not** a build secret. It is given on each prediction as 
 | `video_url` | required | Signed link to the MP4 (720p recommended, 480p minimum) |
 | `asr_url` | required | Signed link to the transcript, `dscribe.asr/v1` |
 | `openrouter_api_key` | — | Secret. Required except for `dry_run` |
-| `languages` | `th,en` | `th,en`, `th` or `en`; the first fills `text` |
+| `languages` | `auto` | `auto` = the transcript's `language` (Thai for now); `th` or `en` to force one |
 | `density` | `standard` | `sparse` / `standard` / `dense` |
 | `voice` | `th_f_1` | VachanaTTS voice used to measure the timing (`th_f_1`, `th_f_2`, `th_m_1`, `th_m_2`). The downstream TTS should use the same voice. NBTC 4.1: prefer the other gender from the programme's main voice. |
 | `model` | `qwen/qwen3.5-397b-a17b` | Dropdown of vision-language models on OpenRouter (see **Models** below) |
@@ -28,7 +28,7 @@ The OpenRouter key is **not** a build secret. It is given on each prediction as 
 | `thinking` | `off` | `off` / `low` / `on`: whether the model thinks before answering. `off` is fastest and cheapest. Some models refuse to run with it off (Gemini 3.8 Flash: "Reasoning is mandatory"); use `low` for them. Thinking tokens are billed as output, so runs cost more and take longer (each call may take up to 240 s). |
 | `dry_run` | `false` | Stages 1–5 only (download, shots, pauses, frame grids). Returns `plan.json`; no model calls, no cost. |
 
-**Output:** a JSON file, `ad.json` (`dscribe.ad/v1`; see [contracts/README.md](contracts/README.md)), or
+**Output:** a JSON file, `ad.json` (`dscribe.ad/v2`, times in milliseconds; see [contracts/README.md](contracts/README.md)), or
 `plan.json` with `dry_run`.
 
 ## First test (no cost)
@@ -45,7 +45,7 @@ out = replicate.run("<your-username>/dscribe", input={
     "video_url": "<signed MP4 link>",
     "asr_url": "<signed transcript link>",
     "openrouter_api_key": "<key>",     # better: read it from an environment variable, never write it in code
-    "languages": "th,en",
+    "languages": "auto",
 })
 print(out)                            # link to ad.json
 ```

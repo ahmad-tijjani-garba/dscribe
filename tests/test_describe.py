@@ -39,7 +39,7 @@ def test_whole_service_gives_a_valid_result(clip, tmp_path):
     assert ad.segments and overlaps_speech(ad, t) == []
     for seg in ad.segments:
         assert seg.tts_seconds <= seg.max_seconds + 1e-6 and seg.text.startswith("ผู้หญิง")
-        assert seg.text_en and seg.between_asr in ((None, 1), (1, None))
+        assert isinstance(seg.start, int) and isinstance(seg.end, int) and seg.end > seg.start   # milliseconds
     assert ad.video_id == "t1" and ad.language == "th" and ad.tts.voice == "fake"
     m = ad.meta
     assert m["model"] == "qwen/qwen3.5-397b-a17b" and m["llm_calls"] == 1 and m["llm_cost_usd"] == pytest.approx(0.0007)
@@ -47,7 +47,9 @@ def test_whole_service_gives_a_valid_result(clip, tmp_path):
     assert m["nbtc_flags"]["checked"] >= 1 and m["nbtc_flags"]["flagged"] == 0 and "nbtc-2026-11-26" in m["rules"]
     assert set(m["stage_seconds"]) >= {"fetch", "shots", "pauses", "frames", "write", "timing"}
     again = parse_ad(ad.to_json())                     # the JSON we hand back passes our own contract check
-    assert again.segments == ad.segments and json.loads(ad.to_json())["schema"] == "dscribe.ad/v1"
+    out = json.loads(ad.to_json())
+    assert again.segments == ad.segments and out["schema"] == "dscribe.ad/v2" and ad.languages == ["th"]
+    assert "text_en" not in out["segments"][0] and "between_asr" not in out["segments"][0]
 
 
 def test_model_failure_is_reported_in_skipped_gaps(clip, tmp_path):
@@ -62,5 +64,19 @@ def test_english_only(clip, tmp_path):
     video, asr = clip
     ad = describe(video, asr, tmp_path / "work", Settings(llm_api_key="sk-test", languages="en"),
                   FakeLLM([_answer]).client())
-    assert ad.segments and ad.segments[0].text.startswith("A woman") and ad.segments[0].text_en is None
+    assert ad.segments and ad.segments[0].text.startswith("A woman") and ad.language == "en"
     assert ad.tts.engine == "estimate"
+
+
+def test_narration_follows_the_transcript_language(clip, tmp_path):
+    # default languages "auto": a transcript marked "en" gives English narration, "th" gives Thai
+    video, asr = clip
+    body = json.loads(asr.read_text(encoding="utf-8"))
+    body["language"] = "en"
+    asr_en = tmp_path / "asr_en.json"
+    asr_en.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+    ad = describe(video, asr_en, tmp_path / "w1", Settings(llm_api_key="sk-test"), FakeLLM([_answer]).client())
+    assert ad.language == "en" and ad.languages == ["en"] and ad.segments[0].text.startswith("A woman")
+    ad = describe(video, asr, tmp_path / "w2", Settings(llm_api_key="sk-test"), FakeLLM([_answer]).client(),
+                  FakeVoice())
+    assert ad.language == "th" and ad.segments[0].text.startswith("ผู้หญิง")

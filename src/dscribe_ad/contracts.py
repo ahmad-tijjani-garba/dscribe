@@ -1,9 +1,13 @@
 """The two data formats agreed with DScribe (see docs/contracts/README.md).
 
-dscribe.asr/v1  transcript in (VAD + ASR already done by DScribe)
-dscribe.ad/v1   timed audio description out, read as given by DScribe's TTS
+dscribe.asr/v1  transcript in (VAD + ASR already done by DScribe): times in seconds
+dscribe.ad/v2   timed audio description out, read as given by DScribe's TTS: every `start` / `end` is an integer
+                number of milliseconds from the start of the video; `duration`, `max_seconds` and `tts_seconds` stay
+                in seconds. v2 (2026-11-27, NECTEC-A-MED's request): milliseconds, no `text_en`, no `between_asr`,
+                narration in the transcript's language.
 
-Times are seconds from the start of the video. Validation errors name the field that is wrong.
+Shot, Scene and SkippedGap (seconds) are the service's own records (plan.json); AdShot, AdScene and AdSkippedGap
+(milliseconds) are what the AD output carries. Validation errors name the field that is wrong.
 """
 
 from __future__ import annotations
@@ -15,11 +19,16 @@ from typing import Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 ASR_SCHEMA = "dscribe.asr/v1"
-AD_SCHEMA = "dscribe.ad/v1"
+AD_SCHEMA = "dscribe.ad/v2"
 EPS = 1e-6
 
 SegmentId = Union[int, str]
 Interval = tuple[float, float]
+
+
+def ms(seconds: float) -> int:
+    """Seconds -> integer milliseconds, as the AD output carries them."""
+    return int(round(seconds * 1000))
 
 
 class ContractError(ValueError):
@@ -123,25 +132,26 @@ class TtsInfo(BaseModel):
 
 
 class AdSegment(BaseModel):
+    """Required by DScribe: id, start, end (ms), max_seconds, text. Optional (stored, not used by them):
+    speed, tts_seconds, priority, shot_ids."""
     model_config = ConfigDict(extra="allow")
     id: int
-    start: float = Field(ge=0)
-    end: float = Field(ge=0)
-    max_seconds: float = Field(gt=0)
-    text: str = Field(min_length=1)
-    text_en: Optional[str] = None
+    start: int = Field(ge=0)                       # milliseconds
+    end: int = Field(ge=0)                         # milliseconds
+    max_seconds: float = Field(gt=0)               # (end - start) / 1000
+    text: str = Field(min_length=1)                # in the transcript's language
     speed: float = Field(default=1.0, ge=1.0)
     tts_seconds: float = Field(gt=0)
     priority: Literal["high", "medium", "low"] = "medium"
-    between_asr: tuple[Optional[SegmentId], Optional[SegmentId]] = (None, None)
     shot_ids: list[int] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _fits(self):
         if self.end <= self.start:
-            raise ValueError(f"end ({self.end}) must be after start ({self.start})")
-        if abs((self.end - self.start) - self.max_seconds) > 0.011:
-            raise ValueError(f"max_seconds ({self.max_seconds}) must equal end - start ({self.end - self.start:.3f})")
+            raise ValueError(f"end ({self.end} ms) must be after start ({self.start} ms)")
+        if abs((self.end - self.start) / 1000 - self.max_seconds) > 0.011:
+            raise ValueError(f"max_seconds ({self.max_seconds}) must equal (end - start) / 1000 "
+                             f"({(self.end - self.start) / 1000:.3f})")
         if self.tts_seconds > self.max_seconds + 0.011:
             raise ValueError(f"tts_seconds ({self.tts_seconds}) is longer than max_seconds ({self.max_seconds})")
         return self
@@ -166,19 +176,38 @@ class Scene(BaseModel):
     shot_ids: list[int]
 
 
+class AdSkippedGap(BaseModel):
+    start: int                                     # milliseconds
+    end: int
+    reason: Literal["too_short", "no_line", "thai_check_failed", "does_not_fit", "model_error"]
+
+
+class AdShot(BaseModel):
+    id: int
+    start: int                                     # milliseconds
+    end: int
+
+
+class AdScene(BaseModel):
+    id: int
+    start: int                                     # milliseconds
+    end: int
+    shot_ids: list[int]
+
+
 class AdResult(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
     schema_: str = Field(default=AD_SCHEMA, alias="schema")
     video_id: Optional[str] = None
     source_asr_schema: str = ASR_SCHEMA
     language: str = "th"
-    languages: list[str] = Field(default_factory=lambda: ["th", "en"])
+    languages: list[str] = Field(default_factory=lambda: ["th"])
     duration: float = Field(gt=0)
     tts: TtsInfo = Field(default_factory=TtsInfo)
     segments: list[AdSegment] = Field(default_factory=list)
-    skipped_gaps: list[SkippedGap] = Field(default_factory=list)
-    shots: list[Shot] = Field(default_factory=list)
-    scenes: list[Scene] = Field(default_factory=list)
+    skipped_gaps: list[AdSkippedGap] = Field(default_factory=list)
+    shots: list[AdShot] = Field(default_factory=list)
+    scenes: list[AdScene] = Field(default_factory=list)
     meta: dict = Field(default_factory=dict)
 
     @field_validator("schema_")
@@ -190,11 +219,11 @@ class AdResult(BaseModel):
 
     @model_validator(mode="after")
     def _consistent(self):
-        prev_end = -1.0
+        prev_end = -1
         for seg in sorted(self.segments, key=lambda s: s.start):
-            if seg.start < prev_end - EPS:
+            if seg.start < prev_end:
                 raise ValueError(f"segment {seg.id} starts before the previous one ends")
-            if seg.end > self.duration + 0.011:
+            if seg.end / 1000 > self.duration + 0.011:
                 raise ValueError(f"segment {seg.id} ends after the video ({self.duration} s)")
             if seg.speed > self.tts.max_speed + EPS:
                 raise ValueError(f"segment {seg.id} speed {seg.speed} is above tts.max_speed {self.tts.max_speed}")
@@ -218,7 +247,8 @@ def parse_ad(data: Union[str, bytes, dict]) -> AdResult:
 def overlaps_speech(ad: AdResult, transcript: Transcript) -> list[int]:
     """Ids of AD segments that overlap speech (should always be empty)."""
     speech = transcript.speech()
-    return [s.id for s in ad.segments if any(s.start < b - EPS and a < s.end - EPS for a, b in speech)]
+    return [s.id for s in ad.segments
+            if any(s.start / 1000 < b - EPS and a < s.end / 1000 - EPS for a, b in speech)]
 
 
 def _readable(e: ValidationError) -> str:

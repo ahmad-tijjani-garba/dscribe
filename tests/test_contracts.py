@@ -23,6 +23,25 @@ def test_example_ad_parses_and_never_overlaps_speech(contracts_dir):
     assert json.loads(ad.to_json())["schema"] == AD_SCHEMA  # written with the agreed key name
 
 
+def test_v2_output_is_in_milliseconds_without_text_en_or_between_asr(contracts_dir):
+    # NECTEC-A-MED's request of 2026-11-27: id, start, end (ms), max_seconds, text; no text_en, no between_asr
+    raw = json.loads((contracts_dir / "ad_output.example.json").read_text(encoding="utf-8"))
+    assert raw["schema"] == "dscribe.ad/v2"
+    for seg in raw["segments"]:
+        assert {"id", "start", "end", "max_seconds", "text"} <= set(seg)
+        assert "text_en" not in seg and "between_asr" not in seg
+        assert isinstance(seg["start"], int) and isinstance(seg["end"], int)
+        assert abs((seg["end"] - seg["start"]) / 1000 - seg["max_seconds"]) < 0.002
+    assert all(isinstance(x["start"], int) for k in ("skipped_gaps", "shots", "scenes") for x in raw[k])
+    out = json.loads(parse_ad(raw).to_json())
+    assert "text_en" not in out["segments"][0] and "between_asr" not in out["segments"][0]
+
+
+def test_v1_output_is_refused():
+    with pytest.raises(ContractError, match="schema"):
+        parse_ad({"schema": "dscribe.ad/v1", "duration": 10.0, "segments": []})
+
+
 def test_words_are_tighter_than_the_segment():
     t = parse_transcript({"language": "en", "segments": [
         {"start": 1.0, "end": 5.0, "text": "hi there", "words": [{"start": 1.6, "end": 2.0, "word": "hi"},
@@ -54,15 +73,15 @@ def test_not_json_is_a_clear_error():
 
 
 def _ad(**seg):
-    base = {"id": 1, "start": 1.0, "end": 3.0, "max_seconds": 2.0, "text": "ก", "tts_seconds": 1.5}
+    base = {"id": 1, "start": 1000, "end": 3000, "max_seconds": 2.0, "text": "ก", "tts_seconds": 1.5}   # ms
     return {"duration": 10.0, "segments": [{**base, **seg}]}
 
 
 @pytest.mark.parametrize("seg, msg", [
     ({"tts_seconds": 2.5}, "longer than max_seconds"),
-    ({"max_seconds": 1.0}, "must equal end - start"),
+    ({"max_seconds": 1.0}, r"must equal \(end - start\) / 1000"),
     ({"speed": 1.5}, "above tts.max_speed"),
-    ({"end": 12.0, "max_seconds": 11.0}, "ends after the video"),
+    ({"end": 12000, "max_seconds": 11.0}, "ends after the video"),
 ])
 def test_ad_checks(seg, msg):
     with pytest.raises(ContractError, match=msg):

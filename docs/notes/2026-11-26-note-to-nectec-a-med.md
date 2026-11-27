@@ -67,7 +67,8 @@ On our side, the service adds a 0.25 s safety margin around speech, ignores paus
 the output when a long video has almost no speech in its transcript.
 
 ## 5. Open questions
-1. Is the dialogue Thai, English or mixed?
+1. ~~Is the dialogue Thai, English or mixed?~~ **Answered: Thai** (27 November). The service is built for Thai
+   transcripts; question 6 asks for a Thai sample so we can test it.
 2. Narration in Thai only, or Thai + English?
 3. Will your TTS use VachanaTTS (PyThaiTTS) with the voice and speed we send? If not, which engine and voice?
 4. What is the longest video length? (Replicate runs have time limits.)

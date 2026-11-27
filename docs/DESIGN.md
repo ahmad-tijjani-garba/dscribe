@@ -10,7 +10,8 @@
 
 ## 1. What it does
 
-The service takes a video and its transcript and returns timed audio description (AD) in Thai, with English alongside.
+The service takes a video and its transcript and returns timed audio description (AD) in the transcript's language
+(Thai for now; output `dscribe.ad/v2`, times in milliseconds, since 2026-11-27).
 The timing is final: every Thai line has already been measured with the same voice the downstream TTS uses, so it fits
 its pause.
 
@@ -40,12 +41,12 @@ It is one worker in NECTEC-A-MED's DScribe system:
 |---|---|---|---|
 | `video_url` | string | required | Signed S3 link to the MP4 (720p H.264; 480p minimum) |
 | `asr_url` | string | required | Signed link to the transcript, `dscribe.asr/v1` |
-| `languages` | string | `th,en` | `th`, `en` or `th,en`; the first fills `text` |
+| `languages` | string | `auto` | `auto` = the transcript's `language`; `th` or `en` to force one |
 | `density` | string | `standard` | `sparse` / `standard` / `dense` |
 | `voice` | string | `th_f_1` | VachanaTTS voice used to measure timing (`th_f_1`, `th_f_2`, `th_m_1`, `th_m_2`) |
 | `openrouter_api_key` | Secret | required | Never logged, never stored |
 
-**Output:** one JSON file, `dscribe.ad/v1` (see [contracts/ad_output.example.json](contracts/ad_output.example.json)).
+**Output:** one JSON file, `dscribe.ad/v2` (see [contracts/ad_output.example.json](contracts/ad_output.example.json)).
 
 ### 2.2 Same core, other entry points (later)
 - `dscribe-ad run --video … --asr … -o ad.json`: CLI for tests and batch runs.
@@ -69,7 +70,7 @@ cache key is the content hash of the inputs plus the prompt/model/settings that 
 | 8 | **Measure** | Thai variants → seconds | VachanaTTS synthesises each variant at speed 1.0. The length is read from the audio, the audio itself is discarded, and lengths are cached. |
 | 9 | **Schedule** | lines + lengths + gaps → placed lines | WWH exact scheduler with **measured** lengths as variants (full, short, and each at 1.15× speed). It maximises importance × seconds subject to: inside one pause, close to the event, in order, no repeated wording, plus the density limit. |
 | 10 | **Fit check** | placed lines → final lines | Synthesise each chosen line at its chosen speed and confirm it ends by `end`. A line that still overruns is shortened (one LLM call) or dropped. |
-| 11 | **Output** | → `dscribe.ad/v1` JSON | Segments, `tts` block (voice and settings), `skipped_gaps`, shots, scenes, `meta` (model, rules version, counts, time, cost). Validated before return. |
+| 11 | **Output** | → `dscribe.ad/v2` JSON (start / end in milliseconds) | Segments, `tts` block (voice and settings), `skipped_gaps`, shots, scenes, `meta` (model, rules version, counts, time, cost). Validated before return. |
 
 **One step or two?**
 - Stage 6 is "one step": the model looks at the frames and writes directly.
@@ -131,7 +132,7 @@ dscribe/
 ├── pyproject.toml
 ├── src/dscribe_ad/
 │   ├── service.py            run(video, asr, options) → ADResult: stages 1–11 in order
-│   ├── contracts.py          pydantic models for dscribe.asr/v1 and dscribe.ad/v1
+│   ├── contracts.py          pydantic models for dscribe.asr/v1 and dscribe.ad/v2
 │   ├── fetch.py              signed-URL download, retries, limits
 │   ├── media.py              probe, frames, grids            (from avdesc media.py)
 │   ├── shots.py              PySceneDetect shots + scenes    (from avdesc scenes.py)
@@ -218,8 +219,8 @@ no Whisper, Demucs, PyTorch or web app:
 
 | Question | Who |
 |---|---|
-| Is the dialogue Thai, English or mixed? | NECTEC-A-MED |
-| Narration in Thai only, or Thai + English? | NECTEC-A-MED |
+| ~~Is the dialogue Thai, English or mixed?~~ **Answered 2026-11-27: Thai** (their VAD/ASR is Thai) | NECTEC-A-MED |
+| ~~Narration in Thai only, or Thai + English?~~ **Answered 2026-11-27:** the transcript's language (Thai for now) | NECTEC-A-MED |
 | Will their TTS use VachanaTTS with our voice and speed? Otherwise which engine, or should we send audio? | NECTEC-A-MED |
 | Longest video length? | NECTEC-A-MED |
 | Is the key sent with every request, or set once on the model? | NECTEC-A-MED |

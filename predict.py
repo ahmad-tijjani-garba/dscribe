@@ -3,8 +3,9 @@
 Authors: CODIA-Lab-KMUTT. Funder: NECTEC-A-MED.
 
 In:  a signed link to the video (720p MP4) and a signed link to its transcript (dscribe.asr/v1 JSON).
-Out: ad.json (dscribe.ad/v1): Thai narration (English alongside) placed in the pauses, every line measured with the
-     chosen VachanaTTS voice, so the downstream TTS reads it as given. See docs/contracts/README.md.
+Out: ad.json (dscribe.ad/v2, times in milliseconds): narration in the transcript's language placed in the pauses,
+     every Thai line measured with the chosen VachanaTTS voice, so the downstream TTS reads it as given.
+     See docs/contracts/README.md.
 
 CPU only: the vision-language model is called through OpenRouter with the caller's key (a Secret input: never
 logged, never stored). The four VachanaTTS voices are built into the image (cog.yaml).
@@ -39,8 +40,8 @@ class Predictor(BasePredictor):
         openrouter_api_key: Secret = Input(
             default=None, description="OpenRouter API key (secret; never stored). Not needed for dry_run."),
         languages: str = Input(
-            default="th,en", choices=["th,en", "th", "en"],
-            description="Narration languages; the first fills `text`, English goes in `text_en`."),
+            default="auto", choices=["auto", "th", "en"],
+            description="Narration language: auto = the transcript's `language` (th for now); th or en to force one."),
         density: str = Input(
             default="standard", choices=["sparse", "standard", "dense"], description="How much narration."),
         voice: str = Input(

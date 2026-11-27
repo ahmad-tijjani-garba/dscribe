@@ -5,7 +5,8 @@ Timed audio description (AD) for blind and low-vision viewers, as one worker in 
 **Authors:** CODIA-Lab-KMUTT. **Funder:** NECTEC-A-MED (Assistive Technology and Medical Devices Research Group, NECTEC / NSTDA, Thailand).
 
 **In:** a video link and its transcript (VAD + ASR already done).
-**Out:** Thai narration (English alongside), placed in the pauses between dialogue. Every line has already been
+**Out:** narration in the transcript's language (Thai for now), placed in the pauses between dialogue
+(`dscribe.ad/v2`, times in milliseconds). Every line has already been
 measured with the Thai voice the downstream TTS uses, so the TTS only reads it as given.
 
 ```

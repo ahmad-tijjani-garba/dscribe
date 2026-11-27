@@ -1,7 +1,7 @@
 """What one Replicate prediction does, without depending on Cog (so it can be tested anywhere).
 
 predict.py (Cog) only maps its inputs to `run_prediction`. Output: the path of the JSON file to return:
-`ad.json` (dscribe.ad/v1), or with dry_run `plan.json` (stages 1-5 only: no model calls, no cost; for checking a
+`ad.json` (dscribe.ad/v2), or with dry_run `plan.json` (stages 1-5 only: no model calls, no cost; for checking a
 deployment, links and transcript format).
 """
 
@@ -24,7 +24,7 @@ from .llm import THINKING, LLMError
 from .service import describe, plan, write_plan
 from .tts import Voice, VoiceError
 
-LANGUAGES = ["th,en", "th", "en"]
+LANGUAGES = ["auto", "th", "en"]          # auto = the transcript's language (default since 2026-11-27)
 DENSITIES = ["sparse", "standard", "dense"]
 VOICES = ["th_f_1", "th_f_2", "th_m_1", "th_m_2"]
 DEFAULT_MODEL = "qwen/qwen3.5-397b-a17b"      # decision 0003
@@ -66,7 +66,7 @@ class PredictionError(RuntimeError):
     """A clear message for the caller; never contains the API key or a link's signature."""
 
 
-def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "th,en",
+def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "auto",
                    density: str = "standard", voice: str = "th_f_1", api_key: str = "",
                    model: str = DEFAULT_MODEL, dry_run: bool = False, client: Optional[httpx.Client] = None,
                    tts: Optional[Voice] = None, custom_model: str = "", thinking: str = "off") -> Path:
