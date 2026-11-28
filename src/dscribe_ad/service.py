@@ -24,6 +24,7 @@ from .contracts import (AdResult, AdScene, AdSegment, AdShot, AdSkippedGap, Scen
                         TtsInfo, ms)
 from .fetch import fetch_transcript, fetch_video
 from .llm import LLMClient, LLMConfig, LLMError, Usage
+from .looks import name_looks, with_looks
 from .pauses import Gap, Slot, find_gaps, plan_slots
 from .scheduler import ScheduleResult, WordRate, fit_check, schedule_lines
 from .shots import shots_and_scenes
@@ -159,11 +160,20 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
         c.deadline = c.clock() + limit
     t0 = time.perf_counter()
     known, cast_usage, cast_error = known_names(p, s, text)                   # 6a names
+    looks: dict[str, str] = {}
+    if s.name_looks and known:                                                  # 6b how they look
+        looks, looks_usage, looks_errors = name_looks(p.transcript, known, p.video, s, vlm, p.video.parent)
+        cast_usage.add(looks_usage)
+        cast_error = "; ".join(x for x in [cast_error, *looks_errors] if x)
+        known = with_looks(known, looks)
+        log.info("names: looks for %d of %d: %s", len(looks), len(known),
+                 "; ".join(f"{n} = {v}" for n, v in looks.items()) or "none")
     log.info("write: %d slots, up to %d per call, %d calls at a time, model %s, time limit %.0f s", len(p.slots),
              s.slots_per_call, max(1, s.write_parallel), s.vlm_model, limit)
     res = write(p.slots, p.grids, p.transcript, s, vlm, text, scene_starts=[sc.start for sc in p.scenes],
                 known_names=known)
     res.usage.add(cast_usage)
+    res.names["looks"] = looks
     if cast_error:
         res.errors.append(cast_error)
     if res.names["rejected"]:
@@ -194,16 +204,18 @@ def known_names(p: Plan, s: Settings, llm: LLMClient) -> tuple[list[str], Usage,
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28d"     # 11-26b: foreign words translated, only names spelt (3.9);
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28e"     # 11-26b: foreign words translated, only names spelt (3.9);
                                                         # 11-28: low-angle and screen-blur words, fuller long pauses;
                                                         # 11-28b: ฉากใหม่, facing the camera, made-up names checked;
                                                         # 11-28c: ฉากเปลี่ยน / ฉากเปิดเรื่อง, มุมใกล้, สคูล
-                                                        # 11-28d: same checks (prompt change only)
-PROMPT_VERSION = "2026-11-28d"                          # 11-28: actors vs characters, target length in slots of 3 s+;
+                                                        # 11-28d: same checks (prompt change only);
+                                                        # 11-28e: more plot words filtered from notes
+PROMPT_VERSION = "2026-11-28e"                          # 11-28: actors vs characters, target length in slots of 3 s+;
                                                         # 11-28b: known names from the cast pass, no "new scene";
                                                         # 11-28c: cast notes without plot, given names preferred;
                                                         # 11-28d: names heard nearby, first-heard times, a name
-                                                        # only with a clue (pilot run 4: names on the wrong people)
+                                                        # only with a clue (pilot run 4: names on the wrong people);
+                                                        # 11-28e: looks from the frames when a name is spoken
 
 
 def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,

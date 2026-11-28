@@ -66,6 +66,10 @@ class Settings:
     cast_max_chars: int = 60000                             # transcript text sent to the cast pass
     names: str = ""                                         # character names given by the producer, "name: who; ..."
     names_near_sec: float = 60.0                            # names spoken this close to a batch's slots are listed
+    name_looks: bool = True                                 # look up how each known name looks (looks.py)
+    looks_max_names: int = 12                               # at most this many names are looked up
+    looks_moments: int = 3                                  # moments the name is spoken, 2 frames each
+    looks_per_call: int = 6                                 # names (one grid each) per model call
     # writing (stages 6-7)
     density: str = "standard"                               # sparse | standard | dense
     languages: str = "th"                                   # narration language: Thai (2026-11-27); en possible

@@ -44,7 +44,7 @@ def test_whole_service_gives_a_valid_result(clip, tmp_path):
     m = ad.meta
     # two calls: the cast pass (names in the dialogue) and one batch of slots
     assert m["model"] == "qwen/qwen3.5-397b-a17b" and m["llm_calls"] == 2 and m["llm_cost_usd"] == pytest.approx(0.0014)
-    assert m["names"] == {"known": [], "rejected": {}}
+    assert m["names"] == {"known": [], "rejected": {}, "looks": {}}
     assert m["thai_check"]["passed"] >= 1 and m["tts_fit"]["fitted"] == len(ad.segments)
     assert m["nbtc_flags"]["checked"] >= 1 and m["nbtc_flags"]["flagged"] == 0 and "nbtc-2026-11-28" in m["rules"]
     assert set(m["stage_seconds"]) >= {"fetch", "shots", "pauses", "frames", "write", "timing"}

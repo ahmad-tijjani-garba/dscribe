@@ -93,6 +93,12 @@ A wrong name misleads more than no name, so a name is given to a person only wit
 the names spoken within 60 s of its pauses, with their times and the words around them (`AD_NAMES_NEAR_SEC`); a
 caption naming someone; or a name already tied to that person's look earlier. Otherwise the person is described.
 
+Who is who: for each known name (up to 12), frames are taken at the moments the name is spoken (up to 3, two frames
+each, one grid per name) and the vision model says who in them has that name and how they look ("เด็กชายสวมหมวกแก๊ป
+สีแดง"), or that it cannot tell. Only sure answers are kept; the writer gets them as "looks:" and gives a name only
+to someone who looks like that. About one call per 6 names; `meta.names.looks` lists them (`AD_NAME_LOOKS`,
+`AD_LOOKS_MAX_NAMES`).
+
 ## Speed
 - The model is called for up to 3 batches at once (`AD_WRITE_PARALLEL`); each group of 3 sees the names and the lines
   written before it.

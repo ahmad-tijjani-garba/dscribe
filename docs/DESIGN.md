@@ -66,6 +66,7 @@ cache key is the content hash of the inputs plus the prompt/model/settings that 
 | 4 | **Pauses** | transcript → `gaps[]` → `slots[]` | Gaps between speech segments (word times if given). Margin 0.25 s each side. Pauses shorter than the minimum go to `skipped_gaps`. Long pauses are split at shot cuts, so each slot shows one shot. |
 | 5 | **Frames** | slots → one frame grid per slot | 3 frames per slot, tiled into one JPEG (reuse of the avdesc frame code). |
 | 6a | **Names** | transcript (+ `names`) → known names | One text-only call reads the whole transcript and lists the character names spoken in it; a name is kept only if it occurs in the transcript. Given names come first. While writing, a Thai name that is not known and not in the transcript is rejected and its lines rewritten (`cast.py`). |
+| 6b | **Looks** | known names + video → how each looks | For each known name, frames at the moments it is spoken (one grid per name); the vision model says who in them has that name and their look, or that it cannot tell. Only sure answers are kept and passed to the writer as `looks:` (`looks.py`). |
 | 6 | **Write** | grids + context → candidate lines | Qwen3.5-397B-A17B through OpenRouter (decision 0003; any model in the dropdown can be chosen), about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: the known names, dialogue around each pause, previous lines, a `new scene` mark, the NBTC rules in the prompt. Thinking off. Up to 3 calls at once (`write_parallel`), Parasail preferred on OpenRouter. |
 | 7 | **Thai check** | Thai lines → checked lines | Thai script only (plus digits and punctuation). If a line fails, only that line is asked again, up to 3 times. After that it is dropped and counted in `meta.thai_check`. |
 | 8 | **Measure** | Thai variants → seconds | VachanaTTS synthesises each variant at speed 1.0. The length is read from the audio, the audio itself is discarded, and lengths are cached. |
@@ -140,6 +141,7 @@ dscribe/
 │   ├── pauses.py             gaps from the transcript, slots (from avdesc gaps.py, planner.py)
 │   ├── llm.py                OpenAI-compatible client, JSON schema, retries, cost
 │   ├── cast.py               names spoken in the dialogue, check against made-up names
+│   ├── looks.py              how each named character looks, from the frames when the name is spoken
 │   ├── writer.py             prompts, batching, candidate lines (from avdesc describe/base.py)
 │   ├── thai.py               Thai script check, retries; VachanaTTS length measurement (from avdesc v0.5 thai.py)
 │   ├── wwh_schedule.py       exact scheduler                 (from avdesc wwh_schedule.py; faster, same result)

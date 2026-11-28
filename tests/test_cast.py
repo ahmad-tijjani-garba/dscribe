@@ -50,6 +50,7 @@ def test_cast_notes_never_give_the_plot_away():
     assert clean_note("นักเรียนที่ถูกกล่าวหา แต่จริงๆ แล้วเป็นผู้บริสุทธิ์") == ""
     assert clean_note("คนจรจัด 後來 ไปอยู่วัด") == "คนจรจัด ไปอยู่วัด"
     assert clean_note("ลูกน้องของสายัน") == "ลูกน้องของสายัน"
+    assert clean_note("นักเรียนชื่อจริงของอับดุล ผู้กระทำความผิด") == ""          # pilot run 5
 
 
 def test_given_names_go_to_the_cast_pass_and_win_over_similar_ones():

@@ -38,7 +38,9 @@ Return JSON only: {"names": [{"name": "...", "who": "..."}]}."""
 
 # notes that give the plot away (pilot 2026-11-28: "ผู้ก่อเหตุทำลายถ้วยรางวัล", "แต่จริงๆ แล้วเป็นผู้บริสุทธิ์",
 # "ที่ขโมยโทรศัพท์"): such a note is dropped, the name kept
+# more words after pilot run 5: "ผู้กระทำความผิด" (the wrongdoer) got through
 _PLOT = re.compile(r"ผู้ก่อเหตุ|คนร้าย|ผู้ร้าย|ตัวการ|ผู้บริสุทธิ์|บริสุทธิ์|ขโมย|ทำลาย|ฆ่า|ตาย|ความจริง|จริงๆ แล้ว|แท้จริง|"
+                   r"กระทำผิด|ทำผิด|ความผิด|ต้องสงสัย|กล่าวหา|สารภาพ|ใส่ร้าย|แอบ|เบื้องหลัง|"
                    r"ในที่สุด|ภายหลัง|ต่อมา|สุดท้าย|culprit|guilty|innocent|later|eventually|turns out", re.I)
 _NOT_THAI = re.compile(r"[\u3000-\u9fff\uac00-\ud7af]")      # Chinese, Japanese, Korean characters
 

@@ -62,8 +62,10 @@ action, not the picture: never "we see", "the image", "frame", "camera", "grid".
 there, or a name written on screen for that character; never make up a name or nickname, and never use one listed \
 as not a name. Names marked "(given)" are correct: prefer them; a name heard in the dialogue that may be the same \
 person is probably a mishearing of the given one. The notes after a name only say who it is: never tell the story \
-ahead of what the image shows. A WRONG NAME IS WORSE THAN NO NAME: give a name to a person only when you can tell \
-it is them: from NAMES HEARD NEARBY (someone on screen is called by it, answers to it, or is talked about while \
+ahead of what the image shows. "looks:" after a name says how that character looks (seen in the frames when the \
+name is spoken): it is the best clue to who is who; give the name to the person who looks like that, and never to \
+someone who clearly does not (another gender, age or clothing). A WRONG NAME IS WORSE THAN NO NAME: give a name to \
+a person only when you can tell it is them: from "looks:", from NAMES HEARD NEARBY (someone on screen is called by it, answers to it, or is talked about while \
 shown), from a caption naming them, or because your character list already ties that name to this person's look. \
 Otherwise use a brief, consistent visual description ("the woman in the yellow raincoat"), even for a main \
 character. Never move a name from one person to another. Names in cast captions and credits (after "แสดงโดย", \
