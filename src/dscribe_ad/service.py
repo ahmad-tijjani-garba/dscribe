@@ -166,8 +166,9 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-26b"     # b: foreign words translated, only names spelt (3.9)
-PROMPT_VERSION = "2026-11-26b"
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28"      # 11-26b: foreign words translated, only names spelt (3.9);
+                                                        # 11-28: low-angle and screen-blur words, fuller long pauses
+PROMPT_VERSION = "2026-11-28"                           # actors vs characters; target length in slots of 3 s or more
 
 
 def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,

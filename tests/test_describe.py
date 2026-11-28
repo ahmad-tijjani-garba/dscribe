@@ -44,7 +44,7 @@ def test_whole_service_gives_a_valid_result(clip, tmp_path):
     m = ad.meta
     assert m["model"] == "qwen/qwen3.5-397b-a17b" and m["llm_calls"] == 1 and m["llm_cost_usd"] == pytest.approx(0.0007)
     assert m["thai_check"]["passed"] >= 1 and m["tts_fit"]["fitted"] == len(ad.segments)
-    assert m["nbtc_flags"]["checked"] >= 1 and m["nbtc_flags"]["flagged"] == 0 and "nbtc-2026-11-26" in m["rules"]
+    assert m["nbtc_flags"]["checked"] >= 1 and m["nbtc_flags"]["flagged"] == 0 and "nbtc-2026-11-28" in m["rules"]
     assert set(m["stage_seconds"]) >= {"fetch", "shots", "pauses", "frames", "write", "timing"}
     again = parse_ad(ad.to_json())                     # the JSON we hand back passes our own contract check
     out = json.loads(ad.to_json())

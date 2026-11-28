@@ -26,6 +26,11 @@ def test_example_lines_follow_the_standard(contracts_dir):
     ("เธอยิ้มค่ะ", "polite particle"),
     ('ขึ้นข้อความว่า "มูลนิธิเบลนเดอร์ เพรสเซนตส์"', "English word spelt"),     # 3.9: translate, not spell
     ('ขึ้นข้อความ "ครีเอทด์ วิธ เดอะ ฟรี โอเพน โซส โปรแกรม"', "English word spelt"),
+    # Thai drama pilot (2026-11-28): a camera angle and screen transitions that got through
+    ("มุมเงยขึ้นฟ้า ต้นไม้สูงใหญ่", "filmmaking term"),
+    ("จอค่อยๆ เบลอ", "filmmaking term"),
+    ("จอเบลอเปลี่ยนเป็นห้องเรียน", "filmmaking term"),
+    ("หน้าจอค่อย ๆ เบลอ แล้วเปลี่ยนเป็นตลาด", "filmmaking term"),
 ])
 def test_each_rule_is_caught_and_named(text, key):
     problems = style_problems(text)
@@ -42,6 +47,8 @@ def test_each_rule_is_caught_and_named(text, key):
     "มูลนิธิเบลนเดอร์นำเสนอ",             # translated, with only the name in Thai letters (3.9)
     "เธอเดินเข้าห้างเดอะมอลล์",            # a brand name written as one word is not flagged
     "จี๊ด เด็กหญิงผมเปีย เงยหน้ามองคุณหญิงพรรณราย",
+    "สายตาของเธอพร่าเบลอ",                # blurred eyes, not a screen transition
+    "น้อยจ้องจอโทรศัพท์",                 # a phone screen
 ])
 def test_allowed_wording_is_not_flagged(text):
     assert style_problems(text) == []
@@ -56,3 +63,4 @@ def test_standard_is_in_the_writer_prompt():
     p = system_prompt(Settings())
     assert "NBTC" in p and all(r in p for r in NBTC_RULES)
     assert "ย้อนอดีต" in p and "หน้าจอ" in p and "new scene" in p
+    assert "แสดงโดย" in p and "ACTORS" in p                 # cast captions name actors, not characters

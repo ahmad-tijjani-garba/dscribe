@@ -24,9 +24,11 @@ NBTC_RULES = [
     "foreign-text rule below.",
     "Opening titles and credits (6.1, 1(1)): only the main information, such as the title and who presents it, "
     "within the pause; never the whole credit card word for word.",
-    "Do not overload a pause (1(3)): one clear point per line; a short pause gets a short phrase; silence is fine.",
+    "Do not overload a pause (1(3)): a short pause gets a short phrase; a long pause may carry two or three related "
+    "details in one or two clear sentences, as long as they fit; silence is fine when nothing new happens.",
     "Never (6.3): spoil what happens next; explain motives or judge; use filmmaking terms (camera, angle, pan, zoom, "
-    "fade, cut, close-up, \"the view widens\": มุมกล้อง, มุมมอง, ซูม, แพน, เฟด, ภาพตัด, ภาพระยะใกล้). Describe the "
+    "fade, cut, close-up, low angle, \"the screen blurs\", \"the view widens\": มุมกล้อง, มุมมอง, มุมเงย, ซูม, "
+    "แพน, เฟด, ภาพตัด, ภาพระยะใกล้, จอเบลอ). For a transition, say where and when the story is now. Describe the "
     "thing itself instead (\"ประตูไม้สีเข้ม\", not a close-up of it). For a dream or memory say \"ในความฝัน …\", "
     "\"ในความคิด …\".",
     "Less necessary (6.2): sizes as round numbers (\"ยาว 7 เมตร\", not 7.3); common colours only (สีแดง, สีเขียว; "
@@ -65,7 +67,12 @@ _BANNED_WORDS = {
 _FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้องแพน", "กล้องเคลื่อน", "ซูม", "เฟด", "โคลสอัพ", "โคลส-อัพ", "โคลสอัป",
            "ภาพตัด", "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์",
            # added after the first LANTA run, where "มุมมองขยายออก" (the view widens) got through
-           "มุมมอง", "ภาพขยาย", "ภาพระยะใกล้", "ภาพมุมกว้าง", "มุมกว้าง", "ช็อต")
+           "มุมมอง", "ภาพขยาย", "ภาพระยะใกล้", "ภาพมุมกว้าง", "มุมกว้าง", "ช็อต",
+           # added after the Thai drama pilot (2026-11-28), where "มุมเงยขึ้นฟ้า" got through
+           "มุมเงย", "มุมก้ม", "ตัดสลับ")
+# screen transitions: "จอเบลอ", "จอค่อยๆ เบลอ", "หน้าจอค่อย ๆ พร่า" (pilot 2026-11-28); a blurred object or eyes
+# ("สายตาพร่าเบลอ") are allowed
+_SCREEN_BLUR = re.compile(r"จอ\s*(?:ค่อย\s*ๆ\s*)?(?:เบลอ|พร่า)")
 # ordinary English words spelt out in Thai letters as separate words (NBTC 3.9 asks for a translation); joined
 # brand names such as เดอะมอลล์ are not separate words, so they are not caught
 _SPELT_ENGLISH = {"เดอะ", "วิธ", "ออฟ", "แอนด์", "ฟรอม", "เพรสเซนต์", "เพรสเซนตส์", "เพรสเซ้นท์", "พรีเซนต์",
@@ -85,7 +92,7 @@ def style_problems(text: str) -> list[str]:
     for ok in _ALLOWED_PHRASES:
         probe = probe.replace(ok, " ")
     out = [msg for word, msg in _BANNED_WORDS.items() if word in probe]
-    film = [w for w in _FILMIC if w in text]
+    film = [w for w in _FILMIC if w in text] + [m.group(0) for m in _SCREEN_BLUR.finditer(text)]
     if film:
         out.append(f"filmmaking term {', '.join(film)} (NBTC 6.3, 3.10: describe what happens instead)")
     compass = [w for w in _COMPASS if w in text]

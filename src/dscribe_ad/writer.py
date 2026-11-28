@@ -45,7 +45,9 @@ For EVERY slot listed, return one entry:
 plot-changing action, important on-screen text); 2 = a useful reaction or detail; 1 = routine; 0 = nothing new \
 worth saying (then leave the four texts empty).
 - th_full / en_full: the description; th_short / en_short: the same content, about half as long. Each slot gives \
-a length limit; stay within it.
+a length limit; stay within it. A slot of 3 s or more also gives a target: there, th_full should reach the target, \
+as professional describers do in a long pause: who, what they do and how (two or three related actions or \
+details, in one or two sentences), never padding or guessing. A shorter slot gets a short phrase.
 
 Rules:
 1. Describe only what the image shows. Never invent, never anticipate events after the pause. If unsure, be general.
@@ -54,11 +56,14 @@ Rules:
 action, not the picture: never "we see", "the image", "frame", "camera", "grid".
 4. On-screen text: Thai text and numbers exactly as written. Foreign text in the Thai lines: translate ordinary words into Thai and write only names, brands and titles in Thai letters (see the NBTC foreign-text rule). In the English lines, quote English text as written. For credits, only the main information.
 5. People: use a name only when the dialogue or the character list gives it; otherwise a brief, consistent visual \
-description ("the woman in the yellow raincoat").
+description ("the woman in the yellow raincoat"). Names in cast captions and credits (after "แสดงโดย", \
+"นำแสดงโดย", "starring", or in a list of cast) are ACTORS, not characters: you may read them as on-screen text \
+("... แสดงโดย <actor>"), but never use an actor's name for the character, in a line or in the character list.
 6. Thai: natural spoken Thai as a professional Thai describer would say it. Thai script only: no Chinese \
 characters, no English words (write names and loanwords in Thai script, the usual way). No polite particles \
 (ครับ, ค่ะ). Spell each name the same way every time.
-7. Keep the character list: one "Name: visual identity" entry per person whose name is known; keep earlier entries.
+7. Keep the character list: one "Name: visual identity" entry per character whose name is known (character \
+names only, never actors' names); keep earlier entries.
 8. A slot marked "new scene" starts a new scene: describe the new place (and time, if it changed) first.
 {density}
 
@@ -138,6 +143,13 @@ def budget(seconds: float, s: Settings) -> tuple[int, int]:
     return max(6, int(seconds * s.thai_chars_per_sec)), max(2, int(seconds * s.en_words_per_sec))
 
 
+def target(seconds: float, s: Settings) -> int:
+    """Thai characters th_full should reach in a slot of `seconds` (0 = no target: short slots get a short phrase)."""
+    if seconds < s.fill_from_sec or s.fill_share <= 0:
+        return 0
+    return int(budget(seconds, s)[0] * s.fill_share)
+
+
 def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcript, s: Settings,
                  characters: list[str], previous: list[str], scene_starts: Optional[list[float]] = None) -> str:
     lines = [f"Dialogue language: {transcript.language}."]
@@ -154,11 +166,13 @@ def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcri
             events.append((seg.start, f"DIALOGUE {seg.start:.1f}-{seg.end:.1f}{who}: {seg.text.strip()}"))
     for sl in batch:
         th_chars, en_words = budget(sl.seconds, s)
+        aim = target(sl.seconds, s)
+        th_aim = f"th_full about {aim}, " if aim else "th_full "
         img = f"image {images[sl.id]}" if sl.id in images else "no image"
         cuts = f" | shot changes at {', '.join(f'{c:.1f}' for c in sl.cuts)}" if sl.cuts else ""
         scene = " | new scene" if any(sl.window[0] - 1e-6 <= t <= sl.end for t in scene_starts or []) else ""
         events.append((sl.start, f"SLOT {sl.id} | pause {sl.start:.1f}-{sl.end:.1f} ({sl.seconds:.1f} s) | {img} | "
-                                 f"window from {sl.window[0]:.1f}{cuts}{scene} | th_full at most {th_chars} Thai "
+                                 f"window from {sl.window[0]:.1f}{cuts}{scene} | {th_aim}at most {th_chars} Thai "
                                  f"characters, en_full at most {en_words} words"))
     events.sort(key=lambda e: e[0])
     lines.append("TIMELINE (seconds):")

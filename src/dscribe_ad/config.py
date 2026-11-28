@@ -60,7 +60,14 @@ class Settings:
     density: str = "standard"                               # sparse | standard | dense
     languages: str = "th"                                   # narration language: Thai (2026-11-27); en possible
     thai_retries: int = 3
-    thai_chars_per_sec: float = 11.0                        # rough Thai narration rate, only to guide the model
+    thai_chars_per_sec: float = 15.0                        # Thai narration rate, only to guide the model. Was 11;
+                                                            # VachanaTTS th_f_1 reads 15.5-15.9 characters/s (median,
+                                                            # Thai drama pilot 2026-11-28), so 11 asked for lines that
+                                                            # filled only about 70% of a slot
+    fill_from_sec: float = 3.0                              # slots this long or longer get a target length:
+    fill_share: float = 0.7                                 # th_full should reach this share of the limit (the pilot
+                                                            # used 30-45% of pauses over 6 s; professional narrators
+                                                            # spoke 1.2-1.9x as long as dscribe)
     en_words_per_sec: float = 2.5
     # timing (stages 8-10): our own VachanaTTS measures every Thai line
     voice: str = "th_f_1"                                   # th_f_1 | th_f_2 | th_m_1 | th_m_2
@@ -74,7 +81,8 @@ class Settings:
                                                             # first LANTA run left long silent stretches nearly empty)
     fit_tolerance_sec: float = 0.05
     repeat_similarity: float = 0.8                          # a line sharing this share of its character pairs with
-    repeat_window_sec: float = 20.0                         # a line read up to this long before is dropped (0 = off)
+    repeat_window_sec: float = 60.0                         # a line read up to this long before is dropped (0 = off).
+                                                            # Was 20; in the Thai drama pilot near-repeats came ~27 s apart
     tts_threads: int = 0                                    # voice threads; 0 = as many CPUs as the container may use
 
     def narration_languages(self, transcript_language: str | None = None) -> list[str]:

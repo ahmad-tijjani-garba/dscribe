@@ -89,7 +89,7 @@ There are two layers:
 | Fits the pause | short variant offered | Measured lengths; fit check at stage 10 |
 | Importance | importance 1–3 per line | Scheduler maximises importance × seconds |
 | Spacing / density | | Minimum distance between lines; lines per minute per `density` |
-| No repeats | | Two lines in a row may not have the same wording |
+| No repeats | | Two lines in a row may not have the same wording; a line that mostly repeats one read up to 60 s before is dropped (`repeat_similarity`, `repeat_window_sec`) |
 | Present tense, objective, no interpretation | ✓ | |
 | Name characters only when known | ✓ | |
 | Read on-screen text exactly | ✓ | |

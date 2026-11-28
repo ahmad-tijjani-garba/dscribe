@@ -5,7 +5,7 @@ from dscribe_ad.contracts import load_transcript_file, parse_transcript
 from dscribe_ad.llm import LLMClient, LLMConfig
 from dscribe_ad.pauses import Slot
 from dscribe_ad.service import llm_clients
-from dscribe_ad.writer import REPLY_SCHEMA, budget, system_prompt, write
+from dscribe_ad.writer import REPLY_SCHEMA, budget, system_prompt, target, write
 
 from fake_llm import FakeLLM, completion
 
@@ -76,6 +76,7 @@ def test_prompt_has_dialogue_slots_limits_and_images(tmp_path, contracts_dir):
     assert "DIALOGUE 4.1-6.4 [SPEAKER_1]: ขอโทษนะคะ ที่นี่มีคนนั่งไหมคะ" in text
     assert "(6.8 s) | image 1" in text
     assert f"at most {th_chars} Thai characters" in text and f"at most {en_words} words" in text
+    assert f"th_full about {target(slots[0].seconds, S)}, at most {th_chars}" in text     # 6.8 s: a target
     assert "shot changes at 11.2" in text
     assert text.index("DIALOGUE 4.1") < text.index("DIALOGUE 7.0") < text.index("SLOT s0001")
     assert "DIALOGUE 15.5" not in text                       # dialogue after the batch's last pause is left out
@@ -215,3 +216,15 @@ def test_misordered_thai_marks_are_repaired_without_a_retry(tmp_path):
     res = _write(fake, slots, _grids(tmp_path, slots))
     assert res.candidates["s0001"].th == ["เธอเดินในตรอกที่มืด", "เธอนั่ง"]
     assert len(fake.requests) == 1 and res.thai_check == {"passed": 1, "retried": 0, "failed": 0}
+
+
+def test_target_length_only_in_longer_slots(tmp_path):
+    # Thai drama pilot (2026-11-28): lines used 30-45% of pauses over 6 s, so slots of 3 s or more get a target
+    assert target(2.5, S) == 0 and target(6.0, S) == int(budget(6.0, S)[0] * S.fill_share) > 0
+    assert S.thai_chars_per_sec == 15.0                     # VachanaTTS th_f_1 reads about 15.6 characters/s
+    slots = _slots(2, length=2.0)
+    fake = FakeLLM([_answer_all])
+    _write(fake, slots, _grids(tmp_path, slots))
+    text = FakeLLM.user_text(fake.requests[0])
+    assert "th_full about" not in text and "th_full at most 30 Thai characters" in text
+    assert target(6.0, Settings(fill_share=0)) == 0

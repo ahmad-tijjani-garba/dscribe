@@ -147,11 +147,21 @@ def test_the_more_important_of_two_repeats_stays():
 
 
 def test_repeats_far_apart_or_with_the_check_off_are_kept():
-    gaps, slots = _setup([(10.0, 14.0), (40.0, 44.0)], [(10.0, 14.0, 0), (40.0, 44.0, 1)])
+    gaps, slots = _setup([(10.0, 14.0), (80.0, 84.0)], [(10.0, 14.0, 0), (80.0, 84.0, 1)])
     cands = [Candidate("s0001", 3, [TITLE], ["x"]), Candidate("s0002", 3, [TITLE_AGAIN], ["y"])]
-    assert len(_run(cands, gaps, slots).choices) == 2                         # 26 s apart: a reminder is fine
+    assert len(_run(cands, gaps, slots).choices) == 2                         # over 60 s apart: a reminder is fine
     gaps, slots = _setup([(10.0, 14.0), (15.0, 19.0)], [(10.0, 14.0, 0), (15.0, 19.0, 1)])
     assert len(_run(cands, gaps, slots, s=Settings(repeat_similarity=0)).choices) == 2
+
+
+def test_repeat_about_27_s_later_is_dropped():
+    # Thai drama pilot (2026-11-28): this line was read twice about 27 s apart with the old 20 s window
+    line = "ชายสวมเสื้อกล้ามสีขาวถือไฟฉายเดินลงบันได"
+    gaps, slots = _setup([(10.0, 16.0), (37.0, 43.0)], [(10.0, 16.0, 0), (37.0, 43.0, 1)])
+    cands = [Candidate("s0001", 2, [line], ["x"]), Candidate("s0002", 2, [line + "ช้าๆ"], ["y"])]
+    res = _run(cands, gaps, slots)
+    assert [c.slot_id for c in res.choices] == ["s0001"] and res.repeat_dropped == ["s0002"]
+    assert S.repeat_window_sec == 60.0
 
 
 @pytest.mark.parametrize("a, b", [
