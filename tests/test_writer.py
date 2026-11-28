@@ -260,7 +260,8 @@ def test_made_up_name_is_rejected_and_rewritten(tmp_path):
                            "characters": ["จิ๋ม: เด็กหญิงผมสั้น", "น้อย: เด็กชายหมวกแดง", "ครูผู้หญิง: เสื้อชมพู"]})
 
     fake = FakeLLM([reply])
-    res = write(slots, _grids(tmp_path, slots), t, S, LLMClient(CFG, fake.client(), sleep=lambda x: None),
+    s = Settings(write_parallel=1, names_near_sec=60.0)        # off by default since 2026-11-29
+    res = write(slots, _grids(tmp_path, slots), t, s, LLMClient(CFG, fake.client(), sleep=lambda x: None),
                 known_names=["น้อย — เด็กชายที่เพื่อนเรียก"])
     assert "จิ๋ม" in res.names["rejected"] and res.names["known"] == ["น้อย — เด็กชายที่เพื่อนเรียก"]
     assert len(res.candidates) == 16 and all("จิ๋ม" not in w for c in res.candidates.values() for w in c.th)
@@ -271,3 +272,18 @@ def test_made_up_name_is_rejected_and_rewritten(tmp_path):
     assert any("not heard in the dialogue" in x for x in texts if x.startswith("Rewrite"))
     second = next(x for x in texts if "SLOT s0016" in x)
     assert "never use: จิ๋ม" in second
+
+
+def test_default_naming_is_pilot_run_3s(tmp_path):
+    # the user's choice (2026-11-29): run 3's naming, the most accurate in the pilot; looks and names-nearby off
+    assert S.names_near_sec == 0.0 and not S.name_looks
+    t = parse_transcript({"language": "th", "segments": [{"id": 1, "start": 1.0, "end": 2.0, "text": "น้อย มานี่เร็ว"}]})
+    slots = _slots(2)
+    fake = FakeLLM([_answer_all])
+    write(slots, _grids(tmp_path, slots), t, S, LLMClient(CFG, fake.client(), sleep=lambda x: None),
+          known_names=["น้อย — เด็กชายที่เพื่อนเรียก"])
+    text = FakeLLM.user_text(fake.requests[0])
+    assert "KNOWN NAMES" in text and "NAMES HEARD NEARBY" not in text
+    p = system_prompt(S)
+    assert "Give a known name to someone only when the dialogue or the screen makes clear who it is" in p
+    assert "looks:" not in p and "WRONG NAME" not in p

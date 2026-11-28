@@ -86,18 +86,16 @@ and the rejected names. A name shown only on screen and never spoken is also rej
 
 Given names win: they are shown to the cast pass, which leaves out names that are probably mishearings of them, and
 the writer is told to prefer them. For a series, the `names` of one episode can be reused for the next (for example
-from the previous output's `meta.names.known`). The cast pass's note on each name only says who it is: notes that
-tell the plot (who is guilty, what happens later) are dropped, so the narration cannot give the story away.
+from the previous output's `meta.names.known`). Names work best with a look: `น้อย: เด็กชายสวมหมวกแก๊ปสีแดง`.
 
-A wrong name misleads more than no name, so a name is given to a person only with a clue: each writing call gets
-the names spoken within 60 s of its pauses, with their times and the words around them (`AD_NAMES_NEAR_SEC`); a
-caption naming someone; or a name already tied to that person's look earlier. Otherwise the person is described.
-
-Who is who: for each known name (up to 12), frames are taken at the moments the name is spoken (up to 3, two frames
-each, one grid per name) and the vision model says who in them has that name and how they look ("เด็กชายสวมหมวกแก๊ป
-สีแดง"), or that it cannot tell. Only sure answers are kept; the writer gets them as "looks:" and gives a name only
-to someone who looks like that. About one call per 6 names; `meta.names.looks` lists them (`AD_NAME_LOOKS`,
-`AD_LOOKS_MAX_NAMES`).
+The cast pass's notes say what the dialogue tells about each character (role, relations, who calls them by the
+name), as in the Thai drama pilot's run 3, which put names on the right people most often (line agreement with the
+professional AD 0.62 / 0.69 / 0.80 on the three episodes). The narration rules still forbid telling what has not
+happened yet. Two later attempts are kept in the code but off by default, because they did worse in the pilot:
+- names heard near each pause, with a "name only with a clue" rule (`AD_NAMES_NEAR_SEC`, 0 = off): fewer names,
+  no better on accuracy;
+- looks from the frames when a name is spoken (`AD_NAME_LOOKS`): the frames mostly show the person who says the
+  name, so looks went to the wrong people.
 
 ## Speed
 - The model is called for up to 3 batches at once (`AD_WRITE_PARALLEL`); each group of 3 sees the names and the lines

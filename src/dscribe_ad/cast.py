@@ -25,15 +25,11 @@ from .llm import LLMClient, Usage
 
 CAST_SYSTEM = """You read the dialogue transcript of one programme. It comes from automatic speech recognition, so \
 some words are misheard. List the names and nicknames of the CHARACTERS (people or animals in the story) that are \
-spoken in it, written as in the transcript (its most frequent spelling). Leave out real people outside the story \
+spoken in it, written as in the transcript (its most frequent spelling), and for each one what the dialogue tells \
+about who it is: role, relation to others, who calls them by that name. Leave out real people outside the story \
 (presenters, the author, sponsors), places, insults and ordinary words used as names ("loser", "the vegetables"). \
 If NAMES GIVEN are listed, they are correct: do not list a name that is probably a mishearing of a given one. At \
-most 30, the most important first.
-For each name, "who" says only WHO it is, in Thai, in a few words: role, relation to others, who calls them by that \
-name or whom they talk to, and their look if the dialogue mentions it (e.g. "ครูประจำชั้น", "เพื่อนสนิทของตัวเอก, \
-ตัวเอกเรียกชื่อนี้", "สุนัขของครอบครัว"). If you cannot tell who it is, leave "who" empty rather than guess. Never what they do or what happens to them in the story, \
-never who is guilty, innocent or the culprit, never how the story ends: these notes are read while the story is \
-still going on, and audio description must not give the plot away.
+most 30, the most important first. \
 Return JSON only: {"names": [{"name": "...", "who": "..."}]}."""
 
 # notes that give the plot away (pilot 2026-11-28: "ผู้ก่อเหตุทำลายถ้วยรางวัล", "แต่จริงๆ แล้วเป็นผู้บริสุทธิ์",
@@ -133,6 +129,11 @@ def transcript_text(t: Transcript) -> str:
     return " ".join(seg.text for seg in t.segments if seg.text and seg.text.strip())
 
 
+def tidy_note(who: str) -> str:
+    """A cast note as run 3 (d84ef07) gave it to the writer, without Chinese / Japanese / Korean characters."""
+    return " ".join(_NOT_THAI.sub(" ", who or "").split())[:120].strip(" ,;")
+
+
 def clean_note(who: str) -> str:
     """A cast note as the writer may see it: no plot (dropped), no Chinese / Japanese / Korean characters."""
     who = " ".join(_NOT_THAI.sub(" ", who or "").split())[:120].strip(" ,;")
@@ -164,11 +165,11 @@ def cast_names(t: Transcript, s: Settings, llm: LLMClient,
         if any(similar(core(n), g) or core(n) == g for g in given_cores):
             continue                                    # the given spelling wins
         seen.add(nospace(n))
-        who = clean_note(str(item.get("who") or ""))
-        first = first_heard(t, n)
-        when = f"first heard {mmss(first)}" if first is not None else ""
-        note = "; ".join(x for x in (who, when) if x)
-        out.append(f"{n} — {note}" if note else n)
+        # run 3's notes (2026-11-29, the user's choice): the best names in the pilot (line agreement 0.62 / 0.69 /
+        # 0.80); notes without story (runs 4-6) put names on the wrong people. The narration rules still forbid
+        # telling what has not happened yet; clean_note (no plot) remains for the looks step
+        who = tidy_note(str(item.get("who") or ""))
+        out.append(f"{n} — {who}" if who else n)
     return out[:30], usage
 
 

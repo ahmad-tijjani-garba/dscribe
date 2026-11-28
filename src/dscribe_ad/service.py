@@ -204,18 +204,22 @@ def known_names(p: Plan, s: Settings, llm: LLMClient) -> tuple[list[str], Usage,
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28e"     # 11-26b: foreign words translated, only names spelt (3.9);
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-29"     # 11-26b: foreign words translated, only names spelt (3.9);
                                                         # 11-28: low-angle and screen-blur words, fuller long pauses;
                                                         # 11-28b: ฉากใหม่, facing the camera, made-up names checked;
                                                         # 11-28c: ฉากเปลี่ยน / ฉากเปิดเรื่อง, มุมใกล้, สคูล
                                                         # 11-28d: same checks (prompt change only);
-                                                        # 11-28e: more plot words filtered from notes
-PROMPT_VERSION = "2026-11-28e"                          # 11-28: actors vs characters, target length in slots of 3 s+;
+                                                        # 11-28e: more plot words filtered from notes;
+                                                        # 11-29: same checks; run 3's naming restored
+PROMPT_VERSION = "2026-11-29"                          # 11-28: actors vs characters, target length in slots of 3 s+;
                                                         # 11-28b: known names from the cast pass, no "new scene";
                                                         # 11-28c: cast notes without plot, given names preferred;
                                                         # 11-28d: names heard nearby, first-heard times, a name
                                                         # only with a clue (pilot run 4: names on the wrong people);
-                                                        # 11-28e: looks from the frames when a name is spoken
+                                                        # 11-28e: looks from the frames when a name is spoken;
+                                                        # 11-29: back to run 3's naming (cast notes as in d84ef07,
+                                                        # run 3's rule 5 / 7), looks and names-nearby off; the later
+                                                        # leak checks (scene labels, มุมใกล้, สคูล) and `names` kept
 
 
 def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,

@@ -61,21 +61,17 @@ action, not the picture: never "we see", "the image", "frame", "camera", "grid".
 5. People and animals: use a name only from the KNOWN NAMES (spoken in the dialogue, or given), spelt as given \
 there, or a name written on screen for that character; never make up a name or nickname, and never use one listed \
 as not a name. Names marked "(given)" are correct: prefer them; a name heard in the dialogue that may be the same \
-person is probably a mishearing of the given one. The notes after a name only say who it is: never tell the story \
-ahead of what the image shows. "looks:" after a name says how that character looks (seen in the frames when the \
-name is spoken): it is the best clue to who is who; give the name to the person who looks like that, and never to \
-someone who clearly does not (another gender, age or clothing). A WRONG NAME IS WORSE THAN NO NAME: give a name to \
-a person only when you can tell it is them: from "looks:", from NAMES HEARD NEARBY (someone on screen is called by it, answers to it, or is talked about while \
-shown), from a caption naming them, or because your character list already ties that name to this person's look. \
-Otherwise use a brief, consistent visual description ("the woman in the yellow raincoat"), even for a main \
-character. Never move a name from one person to another. Names in cast captions and credits (after "แสดงโดย", \
+person is probably a mishearing of the given one. The notes after a name are for you: never tell the story ahead of \
+what the image shows. Give a known name to someone only when the dialogue or the screen makes clear who it is (they \
+are called by it and answer, or a caption names them); otherwise a brief, consistent visual description ("the \
+woman in the yellow raincoat"). Names in cast captions and credits (after "แสดงโดย", \
 "นำแสดงโดย", "starring", or in a list of cast) are ACTORS, not characters: you may read them as on-screen text \
 ("... แสดงโดย <actor>"), but never use an actor's name for the character, in a line or in the character list.
 6. Thai: natural spoken Thai as a professional Thai describer would say it. Thai script only: no Chinese \
 characters, no English words (write names and loanwords in Thai script, the usual way). No polite particles \
 (ครับ, ค่ะ). Spell each name the same way every time.
-7. Keep the character list: one "Name: visual identity" entry per character whose name you use, added only when \
-the clues above tie that name to that look (character names only, never actors' names); keep earlier entries.
+7. Keep the character list: one "Name: visual identity" entry per character whose name you use (character \
+names only, never actors' names); keep earlier entries.
 8. A slot marked "new scene" starts a new scene: describe the new place (and time, if it changed) first. "new \
 scene" is a note for you: never write it, nor any scene label (no "ฉากใหม่", "ฉากเปลี่ยน", "ฉากเปิดเรื่อง"): just say \
 where and when the story now is.
@@ -175,7 +171,8 @@ def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcri
     lines = [f"Dialogue language: {transcript.language}."]
     if known:
         lines.append("KNOWN NAMES (from the whole dialogue, or given; spelt this way): " + "; ".join(known))
-        near = heard_near(transcript, known, batch[0].window[0] - s.names_near_sec, batch[-1].end + s.names_near_sec)
+        near = heard_near(transcript, known, batch[0].window[0] - s.names_near_sec,
+                          batch[-1].end + s.names_near_sec) if s.names_near_sec > 0 else []
         if near:
             lines.append(f"NAMES HEARD NEARBY (within {s.names_near_sec:.0f} s of these slots): " + "; ".join(near))
     if rejected:

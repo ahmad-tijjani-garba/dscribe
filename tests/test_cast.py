@@ -37,20 +37,22 @@ def test_cast_pass_keeps_only_names_that_are_spoken():
                                           {"name": "ครูสมาน", "who": "ครูประจำชั้น"}, {"name": "มอม", "who": "ซ้ำ"}]})])
     names, usage = cast_names(_t("มอม มานี่", "ครูสมานครับ"), Settings(),
                               LLMClient(CFG, fake.client(), sleep=lambda x: None))
-    assert names == ["มอม — สุนัขของบ้าน; first heard 0:00", "ครูสมาน — ครูประจำชั้น; first heard 0:02"]
+    assert names == ["มอม — สุนัขของบ้าน", "ครูสมาน — ครูประจำชั้น"]
     assert usage.calls == 1
     body = fake.requests[0]
     assert "[0:00] มอม มานี่" in FakeLLM.user_text(body) and body["response_format"]["json_schema"]["name"] == "cast"
     assert FakeLLM.images(body) == 0
 
 
-def test_cast_notes_never_give_the_plot_away():
+def test_plot_filter_for_notes_used_by_the_looks_step():
     # pilot run 3 (2026-11-28): the notes named the culprit, and one had Chinese characters inside
     assert clean_note("ครูสอนวิชาเกษตร เป็นผู้ก่อเหตุทำลายถ้วยรางวัล") == ""
     assert clean_note("นักเรียนที่ถูกกล่าวหา แต่จริงๆ แล้วเป็นผู้บริสุทธิ์") == ""
     assert clean_note("คนจรจัด 後來 ไปอยู่วัด") == "คนจรจัด ไปอยู่วัด"
     assert clean_note("ลูกน้องของสายัน") == "ลูกน้องของสายัน"
     assert clean_note("นักเรียนชื่อจริงของอับดุล ผู้กระทำความผิด") == ""          # pilot run 5
+    from dscribe_ad.cast import tidy_note
+    assert tidy_note("คนจรจัด 後來 ไปอยู่วัด") == "คนจรจัด ไปอยู่วัด"
 
 
 def test_given_names_go_to_the_cast_pass_and_win_over_similar_ones():
@@ -58,8 +60,8 @@ def test_given_names_go_to_the_cast_pass_and_win_over_similar_ones():
                                           {"name": "ครูสมาน", "who": "ครูคนใหม่ ที่ต่อมาจับคนร้ายได้"}]})])
     names, _ = cast_names(_t("จันแจ๋ม มานี่", "สายันอีกแล้ว", "ครูสมานครับ"), Settings(),
                           LLMClient(CFG, fake.client(), sleep=lambda x: None), given=["จันแจ่ม — เด็กหญิงนวมแดง"])
-    # the misheard spelling is dropped; the plot note too (only the first-heard time is left)
-    assert names == ["สายัน — คู่ปรับ; first heard 0:02", "ครูสมาน — first heard 0:04"]
+    # the misheard spelling is dropped; notes are kept as the model gave them (run 3's naming, 2026-11-29)
+    assert names == ["สายัน — คู่ปรับ", "ครูสมาน — ครูคนใหม่ ที่ต่อมาจับคนร้ายได้"]
     assert "NAMES GIVEN: จันแจ่ม — เด็กหญิงนวมแดง" in FakeLLM.user_text(fake.requests[0])
 
 
