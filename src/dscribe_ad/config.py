@@ -65,6 +65,7 @@ class Settings:
     cast_pass: bool = True                                  # one text-only call first: names spoken in the dialogue
     cast_max_chars: int = 60000                             # transcript text sent to the cast pass
     names: str = ""                                         # character names given by the producer, "name: who; ..."
+    names_near_sec: float = 60.0                            # names spoken this close to a batch's slots are listed
     # writing (stages 6-7)
     density: str = "standard"                               # sparse | standard | dense
     languages: str = "th"                                   # narration language: Thai (2026-11-27); en possible

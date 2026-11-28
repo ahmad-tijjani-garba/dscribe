@@ -89,6 +89,10 @@ the writer is told to prefer them. For a series, the `names` of one episode can 
 from the previous output's `meta.names.known`). The cast pass's note on each name only says who it is: notes that
 tell the plot (who is guilty, what happens later) are dropped, so the narration cannot give the story away.
 
+A wrong name misleads more than no name, so a name is given to a person only with a clue: each writing call gets
+the names spoken within 60 s of its pauses, with their times and the words around them (`AD_NAMES_NEAR_SEC`); a
+caption naming someone; or a name already tied to that person's look earlier. Otherwise the person is described.
+
 ## Speed
 - The model is called for up to 3 batches at once (`AD_WRITE_PARALLEL`); each group of 3 sees the names and the lines
   written before it.

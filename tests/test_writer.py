@@ -267,6 +267,7 @@ def test_made_up_name_is_rejected_and_rewritten(tmp_path):
     assert res.characters == ["น้อย: เด็กชายหมวกแดง", "ครูผู้หญิง: เสื้อชมพู"]       # generic labels are not checked
     texts = [FakeLLM.user_text(b) for b in fake.requests]
     assert "KNOWN NAMES" in texts[0] and "น้อย — เด็กชายที่เพื่อนเรียก" in texts[0]
+    assert "NAMES HEARD NEARBY (within 60 s of these slots): 0:01 น้อย: «น้อย มานี่เร็ว»" in texts[0]
     assert any("not heard in the dialogue" in x for x in texts if x.startswith("Rewrite"))
     second = next(x for x in texts if "SLOT s0016" in x)
     assert "never use: จิ๋ม" in second

@@ -30,7 +30,8 @@ spoken in it, written as in the transcript (its most frequent spelling). Leave o
 If NAMES GIVEN are listed, they are correct: do not list a name that is probably a mishearing of a given one. At \
 most 30, the most important first.
 For each name, "who" says only WHO it is, in Thai, in a few words: role, relation to others, who calls them by that \
-name (e.g. "ครูประจำชั้น", "เพื่อนสนิทของตัวเอก", "สุนัขของครอบครัว"). Never what they do or what happens to them in the story, \
+name or whom they talk to, and their look if the dialogue mentions it (e.g. "ครูประจำชั้น", "เพื่อนสนิทของตัวเอก, \
+ตัวเอกเรียกชื่อนี้", "สุนัขของครอบครัว"). If you cannot tell who it is, leave "who" empty rather than guess. Never what they do or what happens to them in the story, \
 never who is guilty, innocent or the culprit, never how the story ends: these notes are read while the story is \
 still going on, and audio description must not give the plot away.
 Return JSON only: {"names": [{"name": "...", "who": "..."}]}."""
@@ -98,6 +99,34 @@ def given_names(text: str) -> list[str]:
     return out
 
 
+def mmss(seconds: float) -> str:
+    return f"{int(seconds // 60)}:{int(seconds % 60):02d}"
+
+
+def first_heard(t: Transcript, name: str) -> Optional[float]:
+    """When a name is first spoken in the transcript (None if never)."""
+    n = nospace(name)
+    return next((seg.start for seg in t.segments if n and n in nospace(seg.text)), None)
+
+
+def heard_near(t: Transcript, known: list[str], start: float, end: float, limit: int = 12) -> list[str]:
+    """Known names spoken between `start` and `end`, in time order, each with the words around it:
+    ["4:31 สายัน: «ไอ้สายัน มานี่»", ...]. The strongest clue to who is on screen: someone called or talked about."""
+    names = sorted({nospace(name_of(k)) for k in known if name_of(k)}, key=len, reverse=True)
+    out = []
+    for seg in t.segments:
+        if seg.end < start or seg.start > end or not seg.text:
+            continue
+        text = nospace(seg.text)
+        hits = [n for n in names if n in text]
+        hits = [n for n in hits if not any(n != m and n in m for m in hits)]     # "รองดำรง", not also "ดำรง"
+        for n in hits:
+            out.append(f"{mmss(seg.start)} {n}: «{' '.join(seg.text.split())[:60]}»")
+            if len(out) >= limit:
+                return out
+    return out
+
+
 def transcript_text(t: Transcript) -> str:
     return " ".join(seg.text for seg in t.segments if seg.text and seg.text.strip())
 
@@ -116,7 +145,7 @@ def cast_names(t: Transcript, s: Settings, llm: LLMClient,
     for seg in t.segments:
         if seg.text and seg.text.strip():
             who = f"{seg.speaker}: " if seg.speaker else ""
-            lines.append(f"[{int(seg.start // 60)}:{int(seg.start % 60):02d}] {who}{seg.text.strip()}")
+            lines.append(f"[{mmss(seg.start)}] {who}{seg.text.strip()}")
     text = "\n".join(lines)[: s.cast_max_chars]
     given_part = ("NAMES GIVEN: " + "; ".join(given) + "\n") if given else ""
     reply, usage = llm.chat_json(CAST_SYSTEM, f"Dialogue language: {t.language}.\n{given_part}TRANSCRIPT:\n{text}",
@@ -134,7 +163,10 @@ def cast_names(t: Transcript, s: Settings, llm: LLMClient,
             continue                                    # the given spelling wins
         seen.add(nospace(n))
         who = clean_note(str(item.get("who") or ""))
-        out.append(f"{n} — {who}" if who else n)
+        first = first_heard(t, n)
+        when = f"first heard {mmss(first)}" if first is not None else ""
+        note = "; ".join(x for x in (who, when) if x)
+        out.append(f"{n} — {note}" if note else n)
     return out[:30], usage
 
 

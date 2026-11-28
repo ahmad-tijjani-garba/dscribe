@@ -1,4 +1,4 @@
-from dscribe_ad.cast import NameCheck, cast_names, clean_note, core, given_names, name_of
+from dscribe_ad.cast import NameCheck, cast_names, clean_note, core, given_names, heard_near, name_of
 from dscribe_ad.config import Settings
 from dscribe_ad.contracts import parse_transcript
 from dscribe_ad.llm import LLMClient, LLMConfig
@@ -37,7 +37,8 @@ def test_cast_pass_keeps_only_names_that_are_spoken():
                                           {"name": "ครูสมาน", "who": "ครูประจำชั้น"}, {"name": "มอม", "who": "ซ้ำ"}]})])
     names, usage = cast_names(_t("มอม มานี่", "ครูสมานครับ"), Settings(),
                               LLMClient(CFG, fake.client(), sleep=lambda x: None))
-    assert names == ["มอม — สุนัขของบ้าน", "ครูสมาน — ครูประจำชั้น"] and usage.calls == 1
+    assert names == ["มอม — สุนัขของบ้าน; first heard 0:00", "ครูสมาน — ครูประจำชั้น; first heard 0:02"]
+    assert usage.calls == 1
     body = fake.requests[0]
     assert "[0:00] มอม มานี่" in FakeLLM.user_text(body) and body["response_format"]["json_schema"]["name"] == "cast"
     assert FakeLLM.images(body) == 0
@@ -56,5 +57,16 @@ def test_given_names_go_to_the_cast_pass_and_win_over_similar_ones():
                                           {"name": "ครูสมาน", "who": "ครูคนใหม่ ที่ต่อมาจับคนร้ายได้"}]})])
     names, _ = cast_names(_t("จันแจ๋ม มานี่", "สายันอีกแล้ว", "ครูสมานครับ"), Settings(),
                           LLMClient(CFG, fake.client(), sleep=lambda x: None), given=["จันแจ่ม — เด็กหญิงนวมแดง"])
-    assert names == ["สายัน — คู่ปรับ", "ครูสมาน"]       # the misheard spelling is dropped; the plot note too
+    # the misheard spelling is dropped; the plot note too (only the first-heard time is left)
+    assert names == ["สายัน — คู่ปรับ; first heard 0:02", "ครูสมาน — first heard 0:04"]
     assert "NAMES GIVEN: จันแจ่ม — เด็กหญิงนวมแดง" in FakeLLM.user_text(fake.requests[0])
+
+
+def test_names_heard_near_the_slots_come_with_time_and_words():
+    # pilot run 4 (2026-11-28): with no clue to who is who, names went to the wrong people
+    t = _t("ไอ้สายัน มานี่", "รองดำรงครับ", "น้อยไปไหน", "สายันอีกแล้ว")          # at 0, 2, 4, 6 s
+    known = ["สายัน — คู่ปรับ", "รองดำรง", "ดำรง", "น้อย (given)"]
+    near = heard_near(t, known, 1.5, 5.5)
+    assert near == ["0:02 รองดำรง: «รองดำรงครับ»", "0:04 น้อย: «น้อยไปไหน»"]   # not "ดำรง" again
+    assert heard_near(t, known, 0.0, 10.0, limit=2) == ["0:00 สายัน: «ไอ้สายัน มานี่»", "0:02 รองดำรง: «รองดำรงครับ»"]
+    assert heard_near(t, [], 0.0, 10.0) == []
