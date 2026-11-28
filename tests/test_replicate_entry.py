@@ -180,7 +180,7 @@ def test_given_names_reach_the_writer(clip, tmp_path):
     out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice(),
                          names="น้อย: เด็กชายหมวกแดง; มอม: สุนัขสีดำ")
     meta = parse_ad(out.read_bytes()).meta
-    assert meta["names"]["known"][:2] == ["น้อย — เด็กชายหมวกแดง", "มอม — สุนัขสีดำ"]
+    assert meta["names"]["known"][:2] == ["น้อย — เด็กชายหมวกแดง (given)", "มอม — สุนัขสีดำ (given)"]
     writer_prompts = [FakeLLM_text(b) for b in fake.requests if "SLOT " in FakeLLM_text(b)]
     assert writer_prompts and "น้อย — เด็กชายหมวกแดง" in writer_prompts[0]
     with pytest.raises(PredictionError, match="names"):

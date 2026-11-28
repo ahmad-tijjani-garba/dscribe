@@ -35,6 +35,11 @@ def test_example_lines_follow_the_standard(contracts_dir):
     ("ฉากใหม่ ในโรงยิม มีป้ายเขียนว่า ชมรมมวย", "ฉากใหม่"),
     ("ครูสองคนยืนคู่กันยิ้มให้กล้อง", "filmmaking term"),
     ("ครูผู้หญิงยืนหันหลังให้กล้อง", "filmmaking term"),
+    # pilot run 3 (2026-11-28): other scene labels, close-up, "school" spelt in Thai letters
+    ("ฉากเปลี่ยนเป็นห้องเรียนกว้าง ครูเล็กยืนหน้าชั้น", "ฉากเปลี่ยน"),
+    ("ฉากเปิดเรื่อง โลโก้สถานีโทรทัศน์", "ฉากเปิดเรื่อง"),
+    ("อับดุลนั่งหันหลัง มุมใกล้", "filmmaking term"),
+    ("ป้ายเขียนว่า โรงเรียนกลั่นสุข และ แคลนซุก สคูล", "English word spelt"),
 ])
 def test_each_rule_is_caught_and_named(text, key):
     problems = style_problems(text)
@@ -55,6 +60,8 @@ def test_each_rule_is_caught_and_named(text, key):
     "น้อยจ้องจอโทรศัพท์",                 # a phone screen
     "รายชื่อผู้ช่วยผู้กำกับและผู้กำกับภาพ",     # a credit: director of photography
     "มุกติดกล้องบนรถบังคับ",               # a camera in the story
+    "สุนัขยืนอยู่ในระยะใกล้ประตู",            # nearby, not a close-up
+    "ฉากหลังเป็นภูเขา",                   # a background, not a scene label
 ])
 def test_allowed_wording_is_not_flagged(text):
     assert style_problems(text) == []

@@ -66,6 +66,9 @@ _BANNED_WORDS = {
     "กำลัง": "uses \"กำลัง\" (NBTC 3.3: plain present tense, e.g. เดินไป)",
     # the prompt's "new scene" mark, read out in 16 lines of one pilot episode (2026-11-28)
     "ฉากใหม่": "uses \"ฉากใหม่\" (NBTC 6.1: say the new place and time; the new-scene mark is only a note)",
+    # other scene labels, pilot run 3 (2026-11-28)
+    "ฉากเปลี่ยน": "uses \"ฉากเปลี่ยน\" (NBTC 6.1, 6.3: say the new place and time, not the change of scene)",
+    "ฉากเปิดเรื่อง": "uses \"ฉากเปิดเรื่อง\" (NBTC 6.1, 6.3: describe what is shown, not the scene)",
 }
 _FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้องแพน", "กล้องเคลื่อน", "ซูม", "เฟด", "โคลสอัพ", "โคลส-อัพ", "โคลสอัป",
            "ภาพตัด", "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์",
@@ -74,14 +77,17 @@ _FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้อ
            # added after the Thai drama pilot (2026-11-28), where "มุมเงยขึ้นฟ้า" got through
            "มุมเงย", "มุมก้ม", "ตัดสลับ",
            # facing the camera ("ยิ้มให้กล้อง", "ยืนหันหลังให้กล้อง"); a camera in the story ("ติดกล้องบนรถ") is fine
-           "ให้กล้อง", "มองกล้อง", "เข้ากล้อง", "หน้ากล้อง")
+           "ให้กล้อง", "มองกล้อง", "เข้ากล้อง", "หน้ากล้อง",
+           # close-up in Thai words, pilot run 3: "ฉากเปลี่ยนเป็นมุมใกล้"
+           "มุมใกล้")
 # screen transitions: "จอเบลอ", "จอค่อยๆ เบลอ", "หน้าจอค่อย ๆ พร่า" (pilot 2026-11-28); a blurred object or eyes
 # ("สายตาพร่าเบลอ") are allowed
 _SCREEN_BLUR = re.compile(r"จอ\s*(?:ค่อย\s*ๆ\s*)?(?:เบลอ|พร่า)")
 # ordinary English words spelt out in Thai letters as separate words (NBTC 3.9 asks for a translation); joined
 # brand names such as เดอะมอลล์ are not separate words, so they are not caught
 _SPELT_ENGLISH = {"เดอะ", "วิธ", "ออฟ", "แอนด์", "ฟรอม", "เพรสเซนต์", "เพรสเซนตส์", "เพรสเซ้นท์", "พรีเซนต์",
-                  "พรีเซนตส์", "ครีเอท", "ครีเอทด์", "ครีเอเต็ด", "ไดเร็คเต็ด", "โปรดิวซ์ด"}
+                  "พรีเซนตส์", "ครีเอท", "ครีเอทด์", "ครีเอเต็ด", "ไดเร็คเต็ด", "โปรดิวซ์ด",
+                  "สคูล", "สกูล"}                    # "school" on a sign, pilot run 3: translate it (โรงเรียน)
 _WORD_SPLIT = re.compile(r"[\s\"'“”‘’:;,.!?()\[\]…-]+")
 _COMPASS = ("ทิศเหนือ", "ทิศใต้", "ทิศตะวันออก", "ทิศตะวันตก")
 _MIXED_COLOUR = re.compile(r"สี[฀-๿]{1,8}?อม(?:เขียว|ฟ้า|ม่วง|น้ำตาล|ชมพู|แดง|เหลือง|ส้ม|เทา|ดำ|ขาว)|ขี้ม้า")

@@ -60,7 +60,9 @@ action, not the picture: never "we see", "the image", "frame", "camera", "grid".
 4. On-screen text: Thai text and numbers exactly as written. Foreign text in the Thai lines: translate ordinary words into Thai and write only names, brands and titles in Thai letters (see the NBTC foreign-text rule). In the English lines, quote English text as written. For credits, only the main information.
 5. People and animals: use a name only from the KNOWN NAMES (spoken in the dialogue, or given), spelt as given \
 there, or a name written on screen for that character; never make up a name or nickname, and never use one listed \
-as not a name. Give a known name to someone only when the dialogue or the screen makes clear who it is (they are \
+as not a name. Names marked "(given)" are correct: prefer them; a name heard in the dialogue that may be the same \
+person is probably a mishearing of the given one. The notes after a name only say who it is: never tell the story \
+ahead of what the image shows. Give a known name to someone only when the dialogue or the screen makes clear who it is (they are \
 called by it and answer, or a caption names them); otherwise a brief, consistent visual description ("the woman in \
 the yellow raincoat"). Names in cast captions and credits (after "แสดงโดย", \
 "นำแสดงโดย", "starring", or in a list of cast) are ACTORS, not characters: you may read them as on-screen text \
@@ -71,7 +73,8 @@ characters, no English words (write names and loanwords in Thai script, the usua
 7. Keep the character list: one "Name: visual identity" entry per character whose name you use (character \
 names only, never actors' names); keep earlier entries.
 8. A slot marked "new scene" starts a new scene: describe the new place (and time, if it changed) first. "new \
-scene" is a note for you: never write it (no "ฉากใหม่").
+scene" is a note for you: never write it, nor any scene label (no "ฉากใหม่", "ฉากเปลี่ยน", "ฉากเปิดเรื่อง"): just say \
+where and when the story now is.
 {density}
 
 Follow the Thai broadcasting regulator's audio-description standard (NBTC, กสทช.):

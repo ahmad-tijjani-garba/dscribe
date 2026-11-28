@@ -84,6 +84,11 @@ A Thai name the model uses that is neither in this list, nor in the transcript, 
 lines with it are rewritten with a description, and later calls are told not to use it. `meta.names` lists the known
 and the rejected names. A name shown only on screen and never spoken is also rejected, unless it is given in `names`.
 
+Given names win: they are shown to the cast pass, which leaves out names that are probably mishearings of them, and
+the writer is told to prefer them. For a series, the `names` of one episode can be reused for the next (for example
+from the previous output's `meta.names.known`). The cast pass's note on each name only says who it is: notes that
+tell the plot (who is guilty, what happens later) are dropped, so the narration cannot give the story away.
+
 ## Speed
 - The model is called for up to 3 batches at once (`AD_WRITE_PARALLEL`); each group of 3 sees the names and the lines
   written before it.

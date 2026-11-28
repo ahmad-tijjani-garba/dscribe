@@ -1,4 +1,4 @@
-from dscribe_ad.cast import NameCheck, cast_names, core, given_names, name_of
+from dscribe_ad.cast import NameCheck, cast_names, clean_note, core, given_names, name_of
 from dscribe_ad.config import Settings
 from dscribe_ad.contracts import parse_transcript
 from dscribe_ad.llm import LLMClient, LLMConfig
@@ -41,3 +41,20 @@ def test_cast_pass_keeps_only_names_that_are_spoken():
     body = fake.requests[0]
     assert "[0:00] มอม มานี่" in FakeLLM.user_text(body) and body["response_format"]["json_schema"]["name"] == "cast"
     assert FakeLLM.images(body) == 0
+
+
+def test_cast_notes_never_give_the_plot_away():
+    # pilot run 3 (2026-11-28): the notes named the culprit, and one had Chinese characters inside
+    assert clean_note("ครูสอนวิชาเกษตร เป็นผู้ก่อเหตุทำลายถ้วยรางวัล") == ""
+    assert clean_note("นักเรียนที่ถูกกล่าวหา แต่จริงๆ แล้วเป็นผู้บริสุทธิ์") == ""
+    assert clean_note("คนจรจัด 後來 ไปอยู่วัด") == "คนจรจัด ไปอยู่วัด"
+    assert clean_note("ลูกน้องของสายัน") == "ลูกน้องของสายัน"
+
+
+def test_given_names_go_to_the_cast_pass_and_win_over_similar_ones():
+    fake = FakeLLM([completion({"names": [{"name": "จันแจ๋ม", "who": "เด็กหญิง"}, {"name": "สายัน", "who": "คู่ปรับ"},
+                                          {"name": "ครูสมาน", "who": "ครูคนใหม่ ที่ต่อมาจับคนร้ายได้"}]})])
+    names, _ = cast_names(_t("จันแจ๋ม มานี่", "สายันอีกแล้ว", "ครูสมานครับ"), Settings(),
+                          LLMClient(CFG, fake.client(), sleep=lambda x: None), given=["จันแจ่ม — เด็กหญิงนวมแดง"])
+    assert names == ["สายัน — คู่ปรับ", "ครูสมาน"]       # the misheard spelling is dropped; the plot note too
+    assert "NAMES GIVEN: จันแจ่ม — เด็กหญิงนวมแดง" in FakeLLM.user_text(fake.requests[0])

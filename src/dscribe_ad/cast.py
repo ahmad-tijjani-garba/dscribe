@@ -25,10 +25,21 @@ from .llm import LLMClient, Usage
 
 CAST_SYSTEM = """You read the dialogue transcript of one programme. It comes from automatic speech recognition, so \
 some words are misheard. List the names and nicknames of the CHARACTERS (people or animals in the story) that are \
-spoken in it, written as in the transcript (its most frequent spelling), and for each one what the dialogue tells \
-about who it is: role, relation to others, who calls them by that name. Leave out real people outside the story \
-(presenters, the author, sponsors), places, and ordinary words. At most 30, the most important first. \
+spoken in it, written as in the transcript (its most frequent spelling). Leave out real people outside the story \
+(presenters, the author, sponsors), places, insults and ordinary words used as names ("loser", "the vegetables"). \
+If NAMES GIVEN are listed, they are correct: do not list a name that is probably a mishearing of a given one. At \
+most 30, the most important first.
+For each name, "who" says only WHO it is, in Thai, in a few words: role, relation to others, who calls them by that \
+name (e.g. "ครูประจำชั้น", "เพื่อนสนิทของตัวเอก", "สุนัขของครอบครัว"). Never what they do or what happens to them in the story, \
+never who is guilty, innocent or the culprit, never how the story ends: these notes are read while the story is \
+still going on, and audio description must not give the plot away.
 Return JSON only: {"names": [{"name": "...", "who": "..."}]}."""
+
+# notes that give the plot away (pilot 2026-11-28: "ผู้ก่อเหตุทำลายถ้วยรางวัล", "แต่จริงๆ แล้วเป็นผู้บริสุทธิ์",
+# "ที่ขโมยโทรศัพท์"): such a note is dropped, the name kept
+_PLOT = re.compile(r"ผู้ก่อเหตุ|คนร้าย|ผู้ร้าย|ตัวการ|ผู้บริสุทธิ์|บริสุทธิ์|ขโมย|ทำลาย|ฆ่า|ตาย|ความจริง|จริงๆ แล้ว|แท้จริง|"
+                   r"ในที่สุด|ภายหลัง|ต่อมา|สุดท้าย|culprit|guilty|innocent|later|eventually|turns out", re.I)
+_NOT_THAI = re.compile(r"[\u3000-\u9fff\uac00-\ud7af]")      # Chinese, Japanese, Korean characters
 
 CAST_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["names"],
@@ -91,16 +102,26 @@ def transcript_text(t: Transcript) -> str:
     return " ".join(seg.text for seg in t.segments if seg.text and seg.text.strip())
 
 
-def cast_names(t: Transcript, s: Settings, llm: LLMClient) -> tuple[list[str], Usage]:
-    """The cast pass: ['name — who', ...] for names that are spoken in the transcript (checked in code)."""
+def clean_note(who: str) -> str:
+    """A cast note as the writer may see it: no plot (dropped), no Chinese / Japanese / Korean characters."""
+    who = " ".join(_NOT_THAI.sub(" ", who or "").split())[:120].strip(" ,;")
+    return "" if _PLOT.search(who) else who
+
+
+def cast_names(t: Transcript, s: Settings, llm: LLMClient,
+               given: Optional[list[str]] = None) -> tuple[list[str], Usage]:
+    """The cast pass: ['name — who', ...] for names that are spoken in the transcript (checked in code). Given names
+    are shown to the model, so it can leave out mishearings of them; a name like a given one is dropped in code."""
     lines = []
     for seg in t.segments:
         if seg.text and seg.text.strip():
             who = f"{seg.speaker}: " if seg.speaker else ""
             lines.append(f"[{int(seg.start // 60)}:{int(seg.start % 60):02d}] {who}{seg.text.strip()}")
     text = "\n".join(lines)[: s.cast_max_chars]
-    reply, usage = llm.chat_json(CAST_SYSTEM, f"Dialogue language: {t.language}.\nTRANSCRIPT:\n{text}", None,
-                                 CAST_SCHEMA, "cast")
+    given_part = ("NAMES GIVEN: " + "; ".join(given) + "\n") if given else ""
+    reply, usage = llm.chat_json(CAST_SYSTEM, f"Dialogue language: {t.language}.\n{given_part}TRANSCRIPT:\n{text}",
+                                 None, CAST_SCHEMA, "cast")
+    given_cores = [core(name_of(g)) for g in given or []]
     spoken = nospace(transcript_text(t))
     out, seen = [], set()
     for item in reply.get("names") or []:
@@ -109,8 +130,10 @@ def cast_names(t: Transcript, s: Settings, llm: LLMClient) -> tuple[list[str], U
         n = name_of(str(item.get("name") or ""))
         if not n or nospace(n) in seen or nospace(n) not in spoken:
             continue
+        if any(similar(core(n), g) or core(n) == g for g in given_cores):
+            continue                                    # the given spelling wins
         seen.add(nospace(n))
-        who = " ".join(str(item.get("who") or "").split())[:120]
+        who = clean_note(str(item.get("who") or ""))
         out.append(f"{n} — {who}" if who else n)
     return out[:30], usage
 

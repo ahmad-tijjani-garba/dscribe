@@ -181,23 +181,26 @@ def known_names(p: Plan, s: Settings, llm: LLMClient) -> tuple[list[str], Usage,
     found, usage, error = [], Usage(), ""
     if s.cast_pass and any(seg.text and seg.text.strip() for seg in p.transcript.segments):
         try:
-            found, usage = cast_names(p.transcript, s, llm)
+            found, usage = cast_names(p.transcript, s, llm, given)
         except LLMError as e:
             error = f"cast pass: {e}"
             log.warning("cast pass failed (%s); writing with the given names only", e)
     have = {nospace(name_of(g)) for g in given}
-    known = given + [f for f in found if nospace(name_of(f)) not in have]
+    # given names are marked, so the writer prefers them over a similar-sounding name heard in the dialogue
+    known = [f"{g} (given)" for g in given] + [f for f in found if nospace(name_of(f)) not in have]
     log.info("names: %d given, %d from the dialogue: %s", len(given), len(known) - len(given),
              ", ".join(name_of(k) for k in known) or "none")
     return known, usage, error
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28b"     # 11-26b: foreign words translated, only names spelt (3.9);
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28c"     # 11-26b: foreign words translated, only names spelt (3.9);
                                                         # 11-28: low-angle and screen-blur words, fuller long pauses;
-                                                        # 11-28b: ฉากใหม่, facing the camera, made-up names checked
-PROMPT_VERSION = "2026-11-28b"                          # 11-28: actors vs characters, target length in slots of 3 s+;
-                                                        # 11-28b: known names from the cast pass, no "new scene"
+                                                        # 11-28b: ฉากใหม่, facing the camera, made-up names checked;
+                                                        # 11-28c: ฉากเปลี่ยน / ฉากเปิดเรื่อง, มุมใกล้, สคูล
+PROMPT_VERSION = "2026-11-28c"                          # 11-28: actors vs characters, target length in slots of 3 s+;
+                                                        # 11-28b: known names from the cast pass, no "new scene";
+                                                        # 11-28c: cast notes without plot, given names preferred
 
 
 def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,
