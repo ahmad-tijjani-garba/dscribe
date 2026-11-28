@@ -10,7 +10,7 @@ from dscribe_ad.writer import REPLY_SCHEMA, budget, system_prompt, target, write
 from fake_llm import FakeLLM, completion
 
 CFG = LLMConfig("https://openrouter.ai/api/v1", "sk-test", "qwen/qwen3.8-27b", retries=1)
-S = Settings()
+S = Settings(write_parallel=1)          # one call at a time: most tests script the replies in order
 
 
 def _slots(n, start=10.0, length=3.0):
@@ -228,3 +228,45 @@ def test_target_length_only_in_longer_slots(tmp_path):
     text = FakeLLM.user_text(fake.requests[0])
     assert "th_full about" not in text and "th_full at most 30 Thai characters" in text
     assert target(6.0, Settings(fill_share=0)) == 0
+
+
+def test_parallel_waves_keep_slot_order_and_carry_context(tmp_path):
+    slots = _slots(50)                                       # batches of 15, 15, 15, 5: waves of 3 and 1
+    fake = FakeLLM([_answer_all])
+    res = _write(fake, slots, _grids(tmp_path, slots), s=Settings(write_parallel=3))
+    prompts = [FakeLLM.user_text(b) for b in fake.requests]
+    last = [p for p in prompts if "SLOT s0046" in p]
+    first_wave = [p for p in prompts if "SLOT s0046" not in p]
+    assert len(prompts) == 4 and len(last) == 1 and len(first_wave) == 3
+    assert not any("Lines already written" in p for p in first_wave)
+    assert "Lines already written" in last[0] and "Characters so far: Mali" in last[0]
+    assert list(res.candidates) == [sl.id for sl in slots]                  # slot order, whoever answers first
+    assert res.usage.calls == 4
+
+
+def test_made_up_name_is_rejected_and_rewritten(tmp_path):
+    # Thai drama pilot (2026-11-28): names in neither the dialogue nor the professional AD (จิ๋ม, มุก, ป๊ะป๋า)
+    t = parse_transcript({"language": "th", "segments": [{"id": 1, "start": 1.0, "end": 2.0, "text": "น้อย มานี่เร็ว"}]})
+    slots = _slots(16)                                       # two batches, one after the other
+
+    def reply(body):
+        text = FakeLLM.user_text(body)
+        if text.startswith("Rewrite th_full"):
+            ids = re.findall(r"^(s\d{4}) \|", text, re.M)
+            return completion({"lines": [{"slot_id": i, "th_full": "เด็กหญิงผมสั้นยิ้มให้น้อย",
+                                          "th_short": "เด็กหญิงยิ้ม"} for i in ids]})
+        ids = re.findall(r"SLOT (s\d{4})", text)
+        return completion({"lines": [_line(i, th="จิ๋มยิ้มให้น้อย", th_s="จิ๋มยิ้ม") for i in ids],
+                           "characters": ["จิ๋ม: เด็กหญิงผมสั้น", "น้อย: เด็กชายหมวกแดง", "ครูผู้หญิง: เสื้อชมพู"]})
+
+    fake = FakeLLM([reply])
+    res = write(slots, _grids(tmp_path, slots), t, S, LLMClient(CFG, fake.client(), sleep=lambda x: None),
+                known_names=["น้อย — เด็กชายที่เพื่อนเรียก"])
+    assert "จิ๋ม" in res.names["rejected"] and res.names["known"] == ["น้อย — เด็กชายที่เพื่อนเรียก"]
+    assert len(res.candidates) == 16 and all("จิ๋ม" not in w for c in res.candidates.values() for w in c.th)
+    assert res.characters == ["น้อย: เด็กชายหมวกแดง", "ครูผู้หญิง: เสื้อชมพู"]       # generic labels are not checked
+    texts = [FakeLLM.user_text(b) for b in fake.requests]
+    assert "KNOWN NAMES" in texts[0] and "น้อย — เด็กชายที่เพื่อนเรียก" in texts[0]
+    assert any("not heard in the dialogue" in x for x in texts if x.startswith("Rewrite"))
+    second = next(x for x in texts if "SLOT s0016" in x)
+    assert "never use: จิ๋ม" in second

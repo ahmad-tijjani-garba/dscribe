@@ -18,11 +18,12 @@ from typing import Optional
 import httpx
 
 from . import media
+from .cast import cast_names, given_names, name_of, nospace
 from .config import Settings
 from .contracts import (AdResult, AdScene, AdSegment, AdShot, AdSkippedGap, Scene, Shot, SkippedGap, Transcript,
                         TtsInfo, ms)
 from .fetch import fetch_transcript, fetch_video
-from .llm import LLMClient, LLMConfig
+from .llm import LLMClient, LLMConfig, LLMError, Usage
 from .pauses import Gap, Slot, find_gaps, plan_slots
 from .scheduler import ScheduleResult, WordRate, fit_check, schedule_lines
 from .shots import shots_and_scenes
@@ -133,8 +134,9 @@ def write_plan(p: Plan, out: str | Path) -> Path:
 def llm_clients(s: Settings, client: Optional[httpx.Client] = None) -> tuple[LLMClient, LLMClient]:
     """The vision model client and the text client for Thai fixes (the same one unless text_model is set)."""
     extra = tuple(json.loads(s.llm_extra).items()) if s.llm_extra.strip() else ()
+    providers = tuple(x.strip() for x in s.llm_providers.split(",") if x.strip())
     cfg = LLMConfig(s.llm_endpoint, s.llm_api_key, s.vlm_model, s.llm_timeout_sec, s.llm_retries, s.max_tokens,
-                    s.temperature, s.top_p, s.top_k, s.presence_penalty, extra, s.thinking)
+                    s.temperature, s.top_p, s.top_k, s.presence_penalty, extra, s.thinking, providers)
     vlm = LLMClient(cfg, client)
     if not s.text_model or s.text_model == s.vlm_model:
         return vlm, vlm
@@ -155,20 +157,47 @@ def write_lines(p: Plan, s: Optional[Settings] = None, client: Optional[httpx.Cl
     limit = s.write_time_limit_sec + s.write_time_per_min_sec * p.duration / 60
     for c in {id(vlm): vlm, id(text): text}.values():
         c.deadline = c.clock() + limit
-    log.info("write: %d slots, up to %d per call, model %s, time limit %.0f s", len(p.slots), s.slots_per_call,
-             s.vlm_model, limit)
     t0 = time.perf_counter()
-    res = write(p.slots, p.grids, p.transcript, s, vlm, text, scene_starts=[sc.start for sc in p.scenes])
+    known, cast_usage, cast_error = known_names(p, s, text)                   # 6a names
+    log.info("write: %d slots, up to %d per call, %d calls at a time, model %s, time limit %.0f s", len(p.slots),
+             s.slots_per_call, max(1, s.write_parallel), s.vlm_model, limit)
+    res = write(p.slots, p.grids, p.transcript, s, vlm, text, scene_starts=[sc.start for sc in p.scenes],
+                known_names=known)
+    res.usage.add(cast_usage)
+    if cast_error:
+        res.errors.append(cast_error)
+    if res.names["rejected"]:
+        log.info("names rejected (not in the dialogue or given): %s", ", ".join(res.names["rejected"]))
     p.seconds["write"] = round(time.perf_counter() - t0, 3)
     log.info("write: %d candidates, %d slots skipped, Thai check %s, %d calls, $%.4f", len(res.candidates),
              len(res.skipped), res.thai_check, res.usage.calls, res.usage.cost_usd)
     return res
 
 
+def known_names(p: Plan, s: Settings, llm: LLMClient) -> tuple[list[str], Usage, str]:
+    """Names the writer may use: the given ones (`names`) first, then the cast pass's (spoken in the dialogue).
+    A failed cast pass is not fatal: writing goes on with the given names only."""
+    given = given_names(s.names)
+    found, usage, error = [], Usage(), ""
+    if s.cast_pass and any(seg.text and seg.text.strip() for seg in p.transcript.segments):
+        try:
+            found, usage = cast_names(p.transcript, s, llm)
+        except LLMError as e:
+            error = f"cast pass: {e}"
+            log.warning("cast pass failed (%s); writing with the given names only", e)
+    have = {nospace(name_of(g)) for g in given}
+    known = given + [f for f in found if nospace(name_of(f)) not in have]
+    log.info("names: %d given, %d from the dialogue: %s", len(given), len(known) - len(given),
+             ", ".join(name_of(k) for k in known) or "none")
+    return known, usage, error
+
+
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28"      # 11-26b: foreign words translated, only names spelt (3.9);
-                                                        # 11-28: low-angle and screen-blur words, fuller long pauses
-PROMPT_VERSION = "2026-11-28"                           # actors vs characters; target length in slots of 3 s or more
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-28b"     # 11-26b: foreign words translated, only names spelt (3.9);
+                                                        # 11-28: low-angle and screen-blur words, fuller long pauses;
+                                                        # 11-28b: ฉากใหม่, facing the camera, made-up names checked
+PROMPT_VERSION = "2026-11-28b"                          # 11-28: actors vs characters, target length in slots of 3 s+;
+                                                        # 11-28b: known names from the cast pass, no "new scene"
 
 
 def describe(video_src: str | Path, asr_src: str | Path, workdir: str | Path, s: Optional[Settings] = None,
@@ -232,7 +261,7 @@ def build_result(p: Plan, w: WriteResult, sched: ScheduleResult, s: Settings, la
                   noise_scale=s.noise_scale, noise_w_scale=s.noise_w_scale, max_speed=s.max_speed)
     meta = {
         "model": s.vlm_model, "thinking": s.thinking, "rules": RULES_VERSION, "prompt_version": PROMPT_VERSION,
-        "thai_check": w.thai_check, "nbtc_flags": w.nbtc, "tts_fit": sched.fit,
+        "thai_check": w.thai_check, "nbtc_flags": w.nbtc, "tts_fit": sched.fit, "names": w.names,
         "lines": {"candidates": len(w.candidates), "not_chosen": len(sched.not_chosen),
                   "density_dropped": len(sched.density_dropped), "repeat_dropped": len(sched.repeat_dropped),
                   "read": len(segments)},
@@ -249,6 +278,6 @@ def write_candidates(res: WriteResult, out: str | Path) -> Path:
     out = Path(out)
     body = {"candidates": [asdict(c) for c in res.candidates.values()], "skipped": res.skipped,
             "thai_check": res.thai_check, "nbtc_flags": res.nbtc, "usage": asdict(res.usage), "errors": res.errors,
-            "characters": res.characters}
+            "characters": res.characters, "names": res.names}
     out.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
     return out

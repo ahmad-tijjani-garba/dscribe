@@ -69,7 +69,8 @@ class PredictionError(RuntimeError):
 def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages: str = "th",
                    density: str = "standard", voice: str = "th_f_1", api_key: str = "",
                    model: str = DEFAULT_MODEL, dry_run: bool = False, client: Optional[httpx.Client] = None,
-                   tts: Optional[Voice] = None, custom_model: str = "", thinking: str = "off") -> Path:
+                   tts: Optional[Voice] = None, custom_model: str = "", thinking: str = "off",
+                   names: str = "") -> Path:
     if languages not in LANGUAGES:
         raise PredictionError(f"languages must be one of {LANGUAGES}")
     if density not in DENSITIES:
@@ -82,13 +83,17 @@ def run_prediction(video_url: str, asr_url: str, out_dir: str | Path, languages:
     if custom_model and not re.fullmatch(r"[\w.\-]+/[\w.:\-]+", custom_model):
         raise PredictionError("custom_model must be an OpenRouter model id such as provider/model-name")
     model = custom_model or model or DEFAULT_MODEL
+    names = (names or "").strip()
+    if len(names) > 4000:
+        raise PredictionError("names is too long (at most 4000 characters)")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     s = Settings.from_env(languages=languages, density=density, voice=voice, vlm_model=model, thinking=thinking,
-                          llm_api_key=api_key or "", voice_dir=os.environ.get("AD_VOICE_DIR", VOICE_DIR))
-    log.info("start: video %s, transcript %s, languages %s, density %s, voice %s, model %s, thinking %s%s",
+                          llm_api_key=api_key or "", voice_dir=os.environ.get("AD_VOICE_DIR", VOICE_DIR),
+                          names=names)
+    log.info("start: video %s, transcript %s, languages %s, density %s, voice %s, model %s, thinking %s, names %s%s",
              redact(video_url), redact(asr_url), languages, density, voice, s.vlm_model, s.thinking,
-             ", dry run" if dry_run else "")
+             "given" if names else "none", ", dry run" if dry_run else "")
     try:
         if dry_run:
             p = plan(video_url, asr_url, out_dir / "work", s, client)

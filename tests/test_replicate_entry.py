@@ -163,6 +163,7 @@ def test_cog_inputs_are_literals_matching_the_service():
     assert inputs["custom_model"]["default"] == ""
     from dscribe_ad.llm import THINKING
     assert inputs["thinking"]["choices"] == list(THINKING) and inputs["thinking"]["default"] == "off"
+    assert inputs["names"]["default"] == ""
 
 
 @pytest.mark.skipif(importlib.util.find_spec("cog") is None, reason="cog not installed")
@@ -171,3 +172,20 @@ def test_predictor_imports():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert hasattr(mod, "Predictor")
+
+
+def test_given_names_reach_the_writer(clip, tmp_path):
+    video, asr = clip
+    fake = FakeLLM([_answer])
+    out = run_prediction(str(video), str(asr), tmp_path / "o", api_key=KEY, client=fake.client(), tts=FakeVoice(),
+                         names="น้อย: เด็กชายหมวกแดง; มอม: สุนัขสีดำ")
+    meta = parse_ad(out.read_bytes()).meta
+    assert meta["names"]["known"][:2] == ["น้อย — เด็กชายหมวกแดง", "มอม — สุนัขสีดำ"]
+    writer_prompts = [FakeLLM_text(b) for b in fake.requests if "SLOT " in FakeLLM_text(b)]
+    assert writer_prompts and "น้อย — เด็กชายหมวกแดง" in writer_prompts[0]
+    with pytest.raises(PredictionError, match="names"):
+        run_prediction(str(video), str(asr), tmp_path / "o2", api_key=KEY, names="x" * 4001)
+
+
+def FakeLLM_text(body):
+    return FakeLLM.user_text(body)

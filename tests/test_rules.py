@@ -31,6 +31,10 @@ def test_example_lines_follow_the_standard(contracts_dir):
     ("จอค่อยๆ เบลอ", "filmmaking term"),
     ("จอเบลอเปลี่ยนเป็นห้องเรียน", "filmmaking term"),
     ("หน้าจอค่อย ๆ เบลอ แล้วเปลี่ยนเป็นตลาด", "filmmaking term"),
+    # rerun of the pilot (2026-11-28): the prompt's new-scene mark and facing the camera
+    ("ฉากใหม่ ในโรงยิม มีป้ายเขียนว่า ชมรมมวย", "ฉากใหม่"),
+    ("ครูสองคนยืนคู่กันยิ้มให้กล้อง", "filmmaking term"),
+    ("ครูผู้หญิงยืนหันหลังให้กล้อง", "filmmaking term"),
 ])
 def test_each_rule_is_caught_and_named(text, key):
     problems = style_problems(text)
@@ -49,6 +53,8 @@ def test_each_rule_is_caught_and_named(text, key):
     "จี๊ด เด็กหญิงผมเปีย เงยหน้ามองคุณหญิงพรรณราย",
     "สายตาของเธอพร่าเบลอ",                # blurred eyes, not a screen transition
     "น้อยจ้องจอโทรศัพท์",                 # a phone screen
+    "รายชื่อผู้ช่วยผู้กำกับและผู้กำกับภาพ",     # a credit: director of photography
+    "มุกติดกล้องบนรถบังคับ",               # a camera in the story
 ])
 def test_allowed_wording_is_not_flagged(text):
     assert style_problems(text) == []

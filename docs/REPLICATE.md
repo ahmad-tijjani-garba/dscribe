@@ -25,6 +25,7 @@ The OpenRouter key is **not** a build secret. It is given on each prediction as 
 | `voice` | `th_f_1` | VachanaTTS voice used to measure the timing (`th_f_1`, `th_f_2`, `th_m_1`, `th_m_2`). The downstream TTS should use the same voice. NBTC 4.1: prefer the other gender from the programme's main voice. |
 | `model` | `qwen/qwen3.5-397b-a17b` | Dropdown of vision-language models on OpenRouter (see **Models** below) |
 | `custom_model` | empty | Any other OpenRouter model id (`provider/model-name`); used instead of the dropdown when set |
+| `names` | empty | Optional character names for this programme, used exactly as given: `name: who; name: who` (for example `น้อย: เด็กชายหมวกแดง; มอม: สุนัขสีดำ`). Without it, dscribe uses only names it hears in the dialogue (see "Names" below). |
 | `thinking` | `off` | `off` / `low` / `on`: whether the model thinks before answering. `off` is fastest and cheapest. Some models refuse to run with it off (Gemini 3.8 Flash: "Reasoning is mandatory"); use `low` for them. Thinking tokens are billed as output, so runs cost more and take longer (each call may take up to 240 s). |
 | `dry_run` | `false` | Stages 1–5 only (download, shots, pauses, frame grids). Returns `plan.json`; no model calls, no cost. |
 
@@ -76,10 +77,24 @@ Clear messages, never containing the key or a link's signature:
 If the model fails for some pauses, the result still comes back. Those pauses are listed in `skipped_gaps` with
 reason `model_error`, and the cause is in `meta.errors`.
 
+## Names
+Before writing, one text-only model call reads the whole transcript and lists the character names spoken in it
+(about 1 US cent). Only names that really occur in the transcript are kept. Every writing call gets this list.
+A Thai name the model uses that is neither in this list, nor in the transcript, nor in `names` is rejected: the
+lines with it are rewritten with a description, and later calls are told not to use it. `meta.names` lists the known
+and the rejected names. A name shown only on screen and never spoken is also rejected, unless it is given in `names`.
+
+## Speed
+- The model is called for up to 3 batches at once (`AD_WRITE_PARALLEL`); each group of 3 sees the names and the lines
+  written before it.
+- OpenRouter is asked to try Parasail first, then any other provider (`AD_LLM_PROVIDERS`; empty = OpenRouter's
+  fastest). In the Thai drama pilot, one run sent to another provider took twice as long to write.
+
 ## Logs and time limits
 The prediction's **Logs** tab shows progress:
 - the start, with links shown without their signatures;
 - the OpenRouter key's credit (used, limit, left), checked before any work;
+- the names known before writing (given, and heard in the dialogue), and any names rejected;
 - each model call, with its time, provider, tokens and cost;
 - the timing step and the total.
 

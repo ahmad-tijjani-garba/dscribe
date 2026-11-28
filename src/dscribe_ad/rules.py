@@ -57,19 +57,24 @@ NBTC_RULES = [
 ]
 
 _ALLOWED_PHRASES = ("คำบรรยายใต้ภาพ", "ภาพถ่าย", "รูปภาพ", "ภาพวาด", "ภาพเขียน", "ภาพยนตร์", "ภาพประกอบ",
-                    "กำลังใจ", "พละกำลัง", "ใช้กำลัง", "กำลังกาย", "ความเห็น")
+                    "กำลังใจ", "พละกำลัง", "ใช้กำลัง", "กำลังกาย", "ความเห็น",
+                    "ผู้กำกับภาพ")                   # a credit (director of photography), pilot 2026-11-28
 _BANNED_WORDS = {
     "เห็น": "uses \"เห็น\" (NBTC 3.10: describe the action directly)",
     "ภาพ": "uses \"ภาพ\" (NBTC 3.10: describe directly, or say หน้าจอ)",
     "ปรากฏ": "uses \"ปรากฏ\" (NBTC 3.10: describe directly)",
     "กำลัง": "uses \"กำลัง\" (NBTC 3.3: plain present tense, e.g. เดินไป)",
+    # the prompt's "new scene" mark, read out in 16 lines of one pilot episode (2026-11-28)
+    "ฉากใหม่": "uses \"ฉากใหม่\" (NBTC 6.1: say the new place and time; the new-scene mark is only a note)",
 }
 _FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้องแพน", "กล้องเคลื่อน", "ซูม", "เฟด", "โคลสอัพ", "โคลส-อัพ", "โคลสอัป",
            "ภาพตัด", "ตัดภาพ", "มุมต่ำ", "มุมสูง", "สโลว์โมชั่น", "ดิสโซลฟ์",
            # added after the first LANTA run, where "มุมมองขยายออก" (the view widens) got through
            "มุมมอง", "ภาพขยาย", "ภาพระยะใกล้", "ภาพมุมกว้าง", "มุมกว้าง", "ช็อต",
            # added after the Thai drama pilot (2026-11-28), where "มุมเงยขึ้นฟ้า" got through
-           "มุมเงย", "มุมก้ม", "ตัดสลับ")
+           "มุมเงย", "มุมก้ม", "ตัดสลับ",
+           # facing the camera ("ยิ้มให้กล้อง", "ยืนหันหลังให้กล้อง"); a camera in the story ("ติดกล้องบนรถ") is fine
+           "ให้กล้อง", "มองกล้อง", "เข้ากล้อง", "หน้ากล้อง")
 # screen transitions: "จอเบลอ", "จอค่อยๆ เบลอ", "หน้าจอค่อย ๆ พร่า" (pilot 2026-11-28); a blurred object or eyes
 # ("สายตาพร่าเบลอ") are allowed
 _SCREEN_BLUR = re.compile(r"จอ\s*(?:ค่อย\s*ๆ\s*)?(?:เบลอ|พร่า)")
@@ -116,6 +121,8 @@ def rule_name(message: str) -> str:
     m = re.match(r'uses "([^"]+)"', message)
     if m:
         return m.group(1)
+    if "not heard in the dialogue" in message:
+        return "unknown name"
     for key in ("filmmaking term", "compass direction", "English word spelt", "mixed colour", "decimal",
                 "polite particle"):
         if key in message:

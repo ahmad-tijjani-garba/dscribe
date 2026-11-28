@@ -20,11 +20,17 @@ state X (end e, score v, last wording w) is discarded only when it cannot be nee
       next after X, at least one of them may also take it), or
     - the empty schedule (no wording yet) does.
 These rules never discard the optimum, so no cap on the number of states is needed.
+
+Speed (2026-11-28; the Thai drama pilot's longer lines made this stage take 300-650 s on 4 CPUs): a state whose end
+lies before the earliest start any later element could ever have does not constrain the future, so all such states
+are given that same end and the pruning keeps only the best of them; paths are linked (no copying); the gap for a
+start is found by bisection. None of this changes the result: the schedule is still the exact optimum.
 """
 
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from dataclasses import dataclass
 
 Interval = tuple[float, float]
@@ -57,9 +63,11 @@ class Placed:
     element: int = -1        # index of the element in the input list
 
 
-def _earliest(lo: float, hi: float, dur: float, gaps: list[Interval]) -> float | None:
-    """Earliest d in [lo, hi] with [d, d+dur] inside one gap (gaps sorted, disjoint)."""
-    for a, b in gaps:
+def _earliest(lo: float, hi: float, dur: float, gaps: list[Interval], ends: list[float] | None = None) -> float | None:
+    """Earliest d in [lo, hi] with [d, d+dur] inside one gap (gaps sorted, disjoint; `ends`: their ends, for
+    bisection)."""
+    first = bisect_left(ends, lo) if ends is not None else 0
+    for a, b in gaps[first:]:
         if b < lo:
             continue
         d = max(lo, a)
@@ -142,33 +150,52 @@ def schedule(elements: list[Element], gaps: list[Interval], wpm: float = 200.0, 
     centre_on_event: afterwards move each line towards its event within its pause (see centre); same objective.
     """
     gaps = sorted((a, b) for a, b in gaps if b > a)
-    # state: (end time, score, path, last wording); path is a tuple of Placed
+    ends = [b for _, b in gaps]
+
+    def variants(el: Element) -> list[tuple[int, str, str, float]]:
+        out = []
+        for k, text in enumerate(el.variants):
+            n = words(text)
+            if not n:
+                continue
+            dur = el.durations[k] if el.durations is not None else n / (wpm / 60.0)
+            if dur > 0:
+                out.append((k, text, norm_text(text), dur))
+        return out
+
+    options = [variants(el) for el in elements]
+    # floor[i]: no element from i on can start before this, so an earlier end does not matter from then on
+    floor = [float("inf")] * (len(elements) + 1)
+    for i in range(len(elements) - 1, -1, -1):
+        own = min((elements[i].mid - delta - dur / 2 for *_, dur in options[i]), default=float("inf"))
+        floor[i] = min(floor[i + 1], own)
+    # state: (end time, score, path, last wording); path is a linked list (previous path, Placed) or ()
     front: list[tuple[float, float, tuple, str]] = [(float("-inf"), 0.0, (), "")]
     for idx, el in enumerate(elements):
         new = list(front)                                   # skipping the element keeps every state
         for end, score, path, last in front:
-            for k, text in enumerate(el.variants):
-                n = words(text)
-                if not n:
-                    continue
-                key = norm_text(text)
+            for k, text, key, dur in options[idx]:
                 if no_repeat and path and key == last:
-                    continue
-                dur = el.durations[k] if el.durations is not None else n / (wpm / 60.0)
-                if dur <= 0:
                     continue
                 lo = max(end, el.mid - delta - dur / 2)
                 hi = el.mid + delta - dur / 2
-                d = _earliest(lo, hi, dur, gaps)
+                d = _earliest(lo, hi, dur, gaps, ends)
                 if d is None:
                     continue
-                new.append((d + dur, score + el.salience * dur, path + (Placed(el.key, text, d, d + dur, k, idx),),
+                new.append((d + dur, score + el.salience * dur, (path, Placed(el.key, text, d, d + dur, k, idx)),
                             key if no_repeat else ""))
+        bound = floor[idx + 1]
+        if bound > float("-inf"):                           # ends before every later start are all equivalent
+            new = [(bound if st[0] < bound else st[0], *st[1:]) for st in new]
         front = prune(new, no_repeat)
         if max_front is not None and len(front) > max_front:
             front = front[:max_front]                       # optional cap: optimality no longer guaranteed
     end, score, path, _ = max(front, key=lambda s: s[1])
-    placed = list(path)
+    placed = []
+    while path:
+        path, p = path
+        placed.append(p)
+    placed.reverse()
     if centre_on_event:
         placed = centre(placed, elements, gaps)
     return placed, score

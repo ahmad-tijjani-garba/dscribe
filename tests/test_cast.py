@@ -1,0 +1,43 @@
+from dscribe_ad.cast import NameCheck, cast_names, core, given_names, name_of
+from dscribe_ad.config import Settings
+from dscribe_ad.contracts import parse_transcript
+from dscribe_ad.llm import LLMClient, LLMConfig
+
+from fake_llm import FakeLLM, completion
+
+CFG = LLMConfig("https://openrouter.ai/api/v1", "sk-test", "qwen/qwen3.5-397b-a17b", retries=1)
+
+
+def _t(*texts):
+    return parse_transcript({"language": "th", "segments": [
+        {"id": k + 1, "start": k * 2.0, "end": k * 2.0 + 1.0, "text": x} for k, x in enumerate(texts)]})
+
+
+def test_names_are_read_from_entries_and_the_names_setting():
+    assert name_of("จันแจ่ม: เด็กหญิงผมสั้น") == "จันแจ่ม" and name_of("มอม (สุนัขสีดำ)") == "มอม"
+    assert name_of("น้อย — นักเรียน") == "น้อย" and name_of("Mali: woman in a raincoat") == "Mali"
+    assert given_names("น้อย: เด็กชายหมวกแดง; จันแจ่ม: เด็กหญิงนวมแดง\nมอม") == [
+        "น้อย — เด็กชายหมวกแดง", "จันแจ่ม — เด็กหญิงนวมแดง", "มอม"]
+    assert given_names("  ") == [] and core("ครูสมาน") == "สมาน" and core("รองดำรง") == "ดำรง"
+
+
+def test_made_up_names_are_caught_and_spoken_ones_pass():
+    # Thai drama pilot (2026-11-28): จิ๋ม, ป๊ะป๋า and ครูเอิรธ์ were in neither the dialogue nor the professional AD
+    c = NameCheck(_t("ครูสมานมาแล้ว", "รองดำรง ครับ", "จันแจ่ม ไปไหน"), ["ประพันธ์ — เด็กชายที่ถูกกล่าวหา"])
+    assert all(c.ok(n) for n in ("ครูสมาน", "สมาน", "รองดำรง", "จันแจ่ม", "ประพันธ์"))
+    assert c.ok("รองดำรงค์")                                  # same name, final silent letter added
+    assert not any(c.ok(n) for n in ("จิ๋ม", "ป๊ะป๋า", "ครูเอิรธ์"))
+    assert c.ok("เด็กชายหมวกแดง") and c.ok("ครูผู้หญิง") and c.ok("Mali")    # descriptions, non-Thai: not checked
+    c.reject("จิ๋ม")
+    assert c.in_line("จิ๋มยิ้มให้น้อย") == ["จิ๋ม"] and c.in_line("น้อยยิ้ม") == []
+
+
+def test_cast_pass_keeps_only_names_that_are_spoken():
+    fake = FakeLLM([completion({"names": [{"name": "มอม", "who": "สุนัขของบ้าน"}, {"name": "จิ๋ม", "who": "เด็ก"},
+                                          {"name": "ครูสมาน", "who": "ครูประจำชั้น"}, {"name": "มอม", "who": "ซ้ำ"}]})])
+    names, usage = cast_names(_t("มอม มานี่", "ครูสมานครับ"), Settings(),
+                              LLMClient(CFG, fake.client(), sleep=lambda x: None))
+    assert names == ["มอม — สุนัขของบ้าน", "ครูสมาน — ครูประจำชั้น"] and usage.calls == 1
+    body = fake.requests[0]
+    assert "[0:00] มอม มานี่" in FakeLLM.user_text(body) and body["response_format"]["json_schema"]["name"] == "cast"
+    assert FakeLLM.images(body) == 0

@@ -175,3 +175,24 @@ def test_thinking_on_vllm_uses_the_chat_template_switch():
     cfg = LLMConfig("http://gpu-box:8000/v1", "", "Qwen/Qwen3.8-27B", retries=0, thinking="on")
     _client(cfg, fake).chat_json("sys", "hi", None, SCHEMA)
     assert fake.requests[0]["chat_template_kwargs"] == {"enable_thinking": True}
+
+
+def test_preferred_providers_are_tried_first():
+    import dataclasses
+
+    fake = FakeLLM([completion({"ok": True})])
+    _client(dataclasses.replace(OR, providers=("parasail",)), fake).chat_json("sys", "hi", None, SCHEMA, "t")
+    assert fake.requests[0]["provider"] == {"data_collection": "deny", "order": ["parasail"], "allow_fallbacks": True}
+    fake = FakeLLM([completion({"ok": True})])
+    _client(OR, fake).chat_json("sys", "hi", None, SCHEMA, "t")
+    assert fake.requests[0]["provider"] == {"data_collection": "deny", "sort": "throughput"}
+
+
+def test_provider_setting_reaches_the_client():
+    from dscribe_ad.config import Settings
+    from dscribe_ad.service import llm_clients
+
+    vlm, _ = llm_clients(Settings(llm_api_key="k"))
+    assert vlm.cfg.providers == ("parasail",)
+    vlm, _ = llm_clients(Settings(llm_api_key="k", llm_providers=""))
+    assert vlm.cfg.providers == ()

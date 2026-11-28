@@ -56,6 +56,15 @@ class Settings:
                                                             # that require thinking (Gemini 3.8 Flash) need low or on
     llm_extra: str = ""                                     # JSON object added to every request, e.g. for Ollama
                                                             # '{"reasoning_effort": "none"}' (turns thinking off)
+    llm_providers: str = "parasail"                         # OpenRouter: try these providers first (comma list), then
+                                                            # any other; empty = OpenRouter's fastest by throughput.
+                                                            # In the Thai drama pilot, "fastest" still sent one run to
+                                                            # StreamLake (29-37 s per batch; Parasail 11-22 s)
+    write_parallel: int = 3                                 # model calls in flight at once while writing (waves:
+                                                            # each wave sees the names and lines of earlier waves)
+    cast_pass: bool = True                                  # one text-only call first: names spoken in the dialogue
+    cast_max_chars: int = 60000                             # transcript text sent to the cast pass
+    names: str = ""                                         # character names given by the producer, "name: who; ..."
     # writing (stages 6-7)
     density: str = "standard"                               # sparse | standard | dense
     languages: str = "th"                                   # narration language: Thai (2026-11-27); en possible

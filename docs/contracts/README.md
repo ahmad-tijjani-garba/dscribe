@@ -77,7 +77,8 @@ Other parts of the output:
 - `skipped_gaps`: pauses too short for narration, with the reason (start / end in milliseconds).
 - `shots` / `scenes`: PySceneDetect results (start / end in milliseconds).
 - `meta`: the model, the rules version, Thai check counts, fit counts (fitted / shortened / sped up / dropped),
-  processing time and LLM cost.
+  processing time and LLM cost; `meta.names`: the names known before writing (`known`, given and heard in the
+  dialogue) and the made-up names that were rejected, with counts (`rejected`).
 
 ## Request to Replicate
 - `video_url`, `asr_url`: signed links.

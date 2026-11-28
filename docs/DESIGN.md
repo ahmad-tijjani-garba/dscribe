@@ -65,7 +65,8 @@ cache key is the content hash of the inputs plus the prompt/model/settings that 
 | 3 | **Shots / scenes** | video → `shots[]`, `scenes[]` | PySceneDetect ContentDetector, threshold 27, for shots. Scenes come from a second, coarser pass; the threshold is still to be tuned. |
 | 4 | **Pauses** | transcript → `gaps[]` → `slots[]` | Gaps between speech segments (word times if given). Margin 0.25 s each side. Pauses shorter than the minimum go to `skipped_gaps`. Long pauses are split at shot cuts, so each slot shows one shot. |
 | 5 | **Frames** | slots → one frame grid per slot | 3 frames per slot, tiled into one JPEG (reuse of the avdesc frame code). |
-| 6 | **Write** | grids + context → candidate lines | Qwen3.5-397B-A17B through OpenRouter (decision 0003; any model in the dropdown can be chosen), about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: dialogue around each pause, previous lines, a `new scene` mark, the NBTC rules in the prompt. Thinking off. |
+| 6a | **Names** | transcript (+ `names`) → known names | One text-only call reads the whole transcript and lists the character names spoken in it; a name is kept only if it occurs in the transcript. Given names come first. While writing, a Thai name that is not known and not in the transcript is rejected and its lines rewritten (`cast.py`). |
+| 6 | **Write** | grids + context → candidate lines | Qwen3.5-397B-A17B through OpenRouter (decision 0003; any model in the dropdown can be chosen), about 15 slots per call. For each slot it returns JSON: full and short Thai wording, matching English, and importance 1–3. Context: the known names, dialogue around each pause, previous lines, a `new scene` mark, the NBTC rules in the prompt. Thinking off. Up to 3 calls at once (`write_parallel`), Parasail preferred on OpenRouter. |
 | 7 | **Thai check** | Thai lines → checked lines | Thai script only (plus digits and punctuation). If a line fails, only that line is asked again, up to 3 times. After that it is dropped and counted in `meta.thai_check`. |
 | 8 | **Measure** | Thai variants → seconds | VachanaTTS synthesises each variant at speed 1.0. The length is read from the audio, the audio itself is discarded, and lengths are cached. |
 | 9 | **Schedule** | lines + lengths + gaps → placed lines | WWH exact scheduler with **measured** lengths as variants (full, short, and each at 1.15× speed). It maximises importance × seconds subject to: inside one pause, close to the event, in order, no repeated wording, plus the density limit. |
@@ -138,9 +139,10 @@ dscribe/
 │   ├── shots.py              PySceneDetect shots + scenes    (from avdesc scenes.py)
 │   ├── pauses.py             gaps from the transcript, slots (from avdesc gaps.py, planner.py)
 │   ├── llm.py                OpenAI-compatible client, JSON schema, retries, cost
+│   ├── cast.py               names spoken in the dialogue, check against made-up names
 │   ├── writer.py             prompts, batching, candidate lines (from avdesc describe/base.py)
 │   ├── thai.py               Thai script check, retries; VachanaTTS length measurement (from avdesc v0.5 thai.py)
-│   ├── wwh_schedule.py       exact scheduler                 (from avdesc wwh_schedule.py, unchanged)
+│   ├── wwh_schedule.py       exact scheduler                 (from avdesc wwh_schedule.py; faster, same result)
 │   ├── rules.py              density, spacing, NBTC checks
 │   └── cli.py                dscribe-ad run …
 ├── tests/                    no network: contracts, pauses, Thai check, scheduler, service with a fake LLM and fake TTS

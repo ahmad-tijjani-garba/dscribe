@@ -12,10 +12,12 @@ times; a line that still fails is dropped and counted. Adapted from avdesc (desc
 from __future__ import annotations
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from .cast import NameCheck, name_of
 from .config import Settings
 from .contracts import Transcript
 from .llm import LLMClient, LLMError, Usage
@@ -53,18 +55,23 @@ Rules:
 1. Describe only what the image shows. Never invent, never anticipate events after the pause. If unsure, be general.
 2. Do not repeat what the dialogue already makes clear or what an earlier line said; describe what changed.
 3. Present tense, third person, short and concrete, active verbs, most important information first. Describe the \
-action, not the picture: never "we see", "the image", "frame", "camera", "grid".
+action, not the picture: never "we see", "the image", "frame", "camera", "grid". People never look or smile \
+"at the camera": they look straight ahead (มองตรงมาข้างหน้า).
 4. On-screen text: Thai text and numbers exactly as written. Foreign text in the Thai lines: translate ordinary words into Thai and write only names, brands and titles in Thai letters (see the NBTC foreign-text rule). In the English lines, quote English text as written. For credits, only the main information.
-5. People: use a name only when the dialogue or the character list gives it; otherwise a brief, consistent visual \
-description ("the woman in the yellow raincoat"). Names in cast captions and credits (after "แสดงโดย", \
+5. People and animals: use a name only from the KNOWN NAMES (spoken in the dialogue, or given), spelt as given \
+there, or a name written on screen for that character; never make up a name or nickname, and never use one listed \
+as not a name. Give a known name to someone only when the dialogue or the screen makes clear who it is (they are \
+called by it and answer, or a caption names them); otherwise a brief, consistent visual description ("the woman in \
+the yellow raincoat"). Names in cast captions and credits (after "แสดงโดย", \
 "นำแสดงโดย", "starring", or in a list of cast) are ACTORS, not characters: you may read them as on-screen text \
 ("... แสดงโดย <actor>"), but never use an actor's name for the character, in a line or in the character list.
 6. Thai: natural spoken Thai as a professional Thai describer would say it. Thai script only: no Chinese \
 characters, no English words (write names and loanwords in Thai script, the usual way). No polite particles \
 (ครับ, ค่ะ). Spell each name the same way every time.
-7. Keep the character list: one "Name: visual identity" entry per character whose name is known (character \
+7. Keep the character list: one "Name: visual identity" entry per character whose name you use (character \
 names only, never actors' names); keep earlier entries.
-8. A slot marked "new scene" starts a new scene: describe the new place (and time, if it changed) first.
+8. A slot marked "new scene" starts a new scene: describe the new place (and time, if it changed) first. "new \
+scene" is a note for you: never write it (no "ฉากใหม่").
 {density}
 
 Follow the Thai broadcasting regulator's audio-description standard (NBTC, กสทช.):
@@ -75,8 +82,8 @@ Return JSON only: {{"lines": [...], "characters": [...]}}."""
 FIX_SYSTEM = """You correct Thai audio-description lines to follow the NBTC (กสทช.) standard. Thai script only (no \
 Chinese characters, no English words; write names and loanwords in Thai script); no polite particles (ครับ, ค่ะ); \
 semi-formal spoken Thai; plain present tense without "กำลัง"; never "เห็น", "ภาพ" or "ปรากฏ" (describe the action \
-directly, or say "หน้าจอ"); no filmmaking terms; left/right instead of compass directions; common colours only; \
-sizes as whole numbers. Keep the meaning of the English and do not make the line longer. Return JSON only: \
+directly, or say "หน้าจอ"); no filmmaking terms; never "ฉากใหม่"; left/right instead of compass directions; common \
+colours only; sizes as whole numbers. A name that is not known: use a short visual description of the person. Keep the meaning of the English and do not make the line longer. Return JSON only: \
 {"lines": [...]}."""
 
 _TEXT = {"type": "string"}
@@ -115,15 +122,20 @@ class WriteResult:
     usage: Usage = field(default_factory=Usage)
     errors: list[str] = field(default_factory=list)
     characters: list[str] = field(default_factory=list)
+    names: dict = field(default_factory=lambda: {"known": [], "rejected": {}})    # cast pass / name check
     # NBTC style checks (rules.style_problems): lines checked, clean at once, fixed by a retry, kept with flags
     nbtc: dict = field(default_factory=lambda: {"checked": 0, "clean": 0, "fixed": 0, "flagged": 0, "flags": {},
                                                 "english_flags": {}})
 
 
-def line_problems(th: list[str]) -> tuple[list[str], list[str]]:
-    """(hard, style) problems of a candidate's Thai wordings, each as "'wording': reason"."""
+def line_problems(th: list[str], names: Optional[NameCheck] = None) -> tuple[list[str], list[str]]:
+    """(hard, style) problems of a candidate's Thai wordings, each as "'wording': reason". With `names`, a rejected
+    (made-up) name in a wording is a style problem."""
     hard = [f"'{t}': {p}" for t in th if (p := script_problem(t))]
     style = [f"'{t}': {p}" for t in th for p in style_problems(t)]
+    if names is not None:
+        style += [f"'{t}': uses the name \"{n}\", which is not heard in the dialogue nor given: describe the person "
+                  f"instead" for t in th for n in names.in_line(t)]
     return hard, style
 
 
@@ -151,8 +163,13 @@ def target(seconds: float, s: Settings) -> int:
 
 
 def batch_prompt(batch: list[Slot], images: dict[str, int], transcript: Transcript, s: Settings,
-                 characters: list[str], previous: list[str], scene_starts: Optional[list[float]] = None) -> str:
+                 characters: list[str], previous: list[str], scene_starts: Optional[list[float]] = None,
+                 known: Optional[list[str]] = None, rejected: Optional[list[str]] = None) -> str:
     lines = [f"Dialogue language: {transcript.language}."]
+    if known:
+        lines.append("KNOWN NAMES (from the whole dialogue, or given; spelt this way): " + "; ".join(known))
+    if rejected:
+        lines.append("Not names in this programme, never use: " + ", ".join(rejected))
     if characters:
         lines.append("Characters so far: " + "; ".join(characters))
     if previous:
@@ -187,70 +204,105 @@ def system_prompt(s: Settings) -> str:
 
 
 def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: Settings, llm: LLMClient,
-          text_llm: Optional[LLMClient] = None, scene_starts: Optional[list[float]] = None) -> WriteResult:
+          text_llm: Optional[LLMClient] = None, scene_starts: Optional[list[float]] = None,
+          known_names: Optional[list[str]] = None) -> WriteResult:
+    """Batches of `slots_per_call` slots, `write_parallel` calls at a time (a wave). Each wave's prompts carry the
+    known names, the names rejected so far, the character list and the last lines of the waves before it; replies are
+    then taken in slot order, so the result does not depend on which call answers first."""
     res = WriteResult()
     text_llm = text_llm or llm
     want_thai = "th" in s.narration_languages(transcript.language)
     system = system_prompt(s)
+    known = list(known_names or [])
+    names = NameCheck(transcript, known)
+    res.names["known"] = known
     previous: list[str] = []
     queue = [slots[i:i + s.slots_per_call] for i in range(0, len(slots), s.slots_per_call)]
     while queue:
-        batch = queue.pop(0)
-        with_img = [sl for sl in batch if sl.id in grids]
-        images = {sl.id: k for k, sl in enumerate(with_img, 1)}
-        prompt = batch_prompt(batch, images, transcript, s, res.characters, previous[-4:], scene_starts)
-        try:
-            reply, u = llm.chat_json(system, prompt, [grids[sl.id] for sl in with_img], REPLY_SCHEMA, "ad_lines")
-            res.usage.add(u)
-        except LLMError as e:
-            if e.truncated and len(batch) > 1:          # too much for one reply: split the batch and try again
-                half = len(batch) // 2
-                queue[:0] = [batch[:half], batch[half:]]
-                continue
-            res.errors.append(f"slots {batch[0].id}-{batch[-1].id}: {e}")
-            for sl in batch:
-                res.skipped[sl.id] = "model_error"
-            continue
+        wave = [queue.pop(0) for _ in range(min(max(1, s.write_parallel), len(queue)))]
+        jobs = []
+        for batch in wave:
+            with_img = [sl for sl in batch if sl.id in grids]
+            images = {sl.id: k for k, sl in enumerate(with_img, 1)}
+            prompt = batch_prompt(batch, images, transcript, s, res.characters, previous[-4:], scene_starts, known,
+                                  sorted(names.rejected))
+            jobs.append((prompt, [grids[sl.id] for sl in with_img]))
 
-        by_id: dict[str, dict] = {}
-        for line in reply.get("lines") or []:
-            if isinstance(line, dict) and line.get("slot_id") not in by_id:
-                by_id[str(line.get("slot_id"))] = line
-        need_fix: dict[str, Candidate] = {}
-        had_hard: set[str] = set()
-        for sl in batch:
-            line = by_id.get(sl.id)
-            imp = int(line.get("importance") or 0) if line else 0
-            th, en = (_thai_variants(line.get("th_full"), line.get("th_short")),
-                      _variants(line.get("en_full"), line.get("en_short"))) if line else ([], [])
-            if not line or imp <= 0 or not (th if want_thai else en):
-                res.skipped[sl.id] = "no_line"
+        def ask(job):
+            try:
+                return llm.chat_json(system, job[0], job[1], REPLY_SCHEMA, "ad_lines"), None
+            except LLMError as e:
+                return None, e
+
+        if len(jobs) == 1:
+            answers = [ask(jobs[0])]
+        else:
+            with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+                answers = list(pool.map(ask, jobs))
+        again: list[list[Slot]] = []
+        for batch, (got, err) in zip(wave, answers):
+            if err is not None:
+                if err.truncated and len(batch) > 1:    # too much for one reply: split the batch and try again
+                    half = len(batch) // 2
+                    again += [batch[:half], batch[half:]]
+                    continue
+                res.errors.append(f"slots {batch[0].id}-{batch[-1].id}: {err}")
+                for sl in batch:
+                    res.skipped[sl.id] = "model_error"
                 continue
-            cand = Candidate(sl.id, min(imp, 3), th, en)
-            for t in en:
-                for f in english_flags(t):
-                    res.nbtc["english_flags"][f] = res.nbtc["english_flags"].get(f, 0) + 1
-            if not want_thai:
-                res.candidates[sl.id] = cand
-                continue
-            hard, style = line_problems(th)
-            res.nbtc["checked"] += 1
-            if hard or style:
-                need_fix[sl.id] = cand
-                if hard:
-                    had_hard.add(sl.id)
-            else:
-                res.candidates[sl.id] = cand
-                res.thai_check["passed"] += 1
-                res.nbtc["clean"] += 1
-        if need_fix:
-            _fix_thai(need_fix, had_hard, res, text_llm, s)
-        for c in characters_from(reply):
-            if c not in res.characters:
-                res.characters.append(c)
-        res.characters = res.characters[-30:]
-        previous += [(c.th or c.en)[0] for sl in batch if (c := res.candidates.get(sl.id))]
+            reply, u = got
+            res.usage.add(u)
+            _take(batch, reply, res, want_thai, text_llm, s, names)
+            previous += [(c.th or c.en)[0] for sl in batch if (c := res.candidates.get(sl.id))]
+        queue[:0] = again
+    res.names["rejected"] = dict(names.rejected)
     return res
+
+
+def _take(batch: list[Slot], reply: dict, res: WriteResult, want_thai: bool, text_llm: LLMClient, s: Settings,
+          names: NameCheck) -> None:
+    """One batch's reply: names checked first (a made-up one is rejected), then each line checked and fixed."""
+    for c in characters_from(reply):
+        n = name_of(c)
+        if n and not names.ok(n):
+            names.reject(n)
+            continue
+        if c not in res.characters:
+            res.characters.append(c)
+    res.characters = res.characters[-30:]
+    by_id: dict[str, dict] = {}
+    for line in reply.get("lines") or []:
+        if isinstance(line, dict) and line.get("slot_id") not in by_id:
+            by_id[str(line.get("slot_id"))] = line
+    need_fix: dict[str, Candidate] = {}
+    had_hard: set[str] = set()
+    for sl in batch:
+        line = by_id.get(sl.id)
+        imp = int(line.get("importance") or 0) if line else 0
+        th, en = (_thai_variants(line.get("th_full"), line.get("th_short")),
+                  _variants(line.get("en_full"), line.get("en_short"))) if line else ([], [])
+        if not line or imp <= 0 or not (th if want_thai else en):
+            res.skipped[sl.id] = "no_line"
+            continue
+        cand = Candidate(sl.id, min(imp, 3), th, en)
+        for t in en:
+            for f in english_flags(t):
+                res.nbtc["english_flags"][f] = res.nbtc["english_flags"].get(f, 0) + 1
+        if not want_thai:
+            res.candidates[sl.id] = cand
+            continue
+        hard, style = line_problems(th, names)
+        res.nbtc["checked"] += 1
+        if hard or style:
+            need_fix[sl.id] = cand
+            if hard:
+                had_hard.add(sl.id)
+        else:
+            res.candidates[sl.id] = cand
+            res.thai_check["passed"] += 1
+            res.nbtc["clean"] += 1
+    if need_fix:
+        _fix_thai(need_fix, had_hard, res, text_llm, s, names)
 
 
 def characters_from(reply: dict) -> list[str]:
@@ -262,7 +314,8 @@ def _accept(sid: str, c: Candidate, had_hard: set[str], res: WriteResult) -> Non
     res.thai_check["retried" if sid in had_hard else "passed"] += 1
 
 
-def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, llm: LLMClient, s: Settings) -> None:
+def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, llm: LLMClient, s: Settings,
+              names: Optional[NameCheck] = None) -> None:
     """Send lines with problems back (text only) up to thai_retries times. Afterwards a line that still has a script
     problem is dropped; one with only NBTC style problems is kept and its flags counted."""
     for _ in range(s.thai_retries):
@@ -270,7 +323,7 @@ def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, 
             break
         items = []
         for sid, c in todo.items():
-            hard, style = line_problems(c.th)
+            hard, style = line_problems(c.th, names)
             why = "; ".join(hard + style) or "fix it"
             items.append(f"{sid} | English: {' / '.join(c.en)} | Thai to fix: {' / '.join(c.th)} | problem: {why}")
         prompt = ("Rewrite th_full and th_short for these lines. Fix the problems named; keep everything else.\n"
@@ -287,11 +340,11 @@ def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, 
                 th = _thai_variants(line.get("th_full"), line.get("th_short"))
                 if th:
                     todo[sid].th = th
-        for sid in [k for k, c in todo.items() if line_problems(c.th) == ([], [])]:
+        for sid in [k for k, c in todo.items() if line_problems(c.th, names) == ([], [])]:
             _accept(sid, todo.pop(sid), had_hard, res)
             res.nbtc["fixed"] += 1
     for sid, c in todo.items():
-        hard, style = line_problems(c.th)
+        hard, style = line_problems(c.th, names)
         if hard:
             res.skipped[sid] = "thai_check_failed"
             res.thai_check["failed"] += 1

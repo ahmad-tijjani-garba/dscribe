@@ -58,11 +58,14 @@ class Predictor(BasePredictor):
         thinking: str = Input(
             default="off", choices=["off", "low", "on"],
             description="Model thinking before answering: off is fastest and cheapest; some models need low or on."),
+        names: str = Input(
+            default="",
+            description="Optional character names, used as given: 'name: who; name: who' (e.g. a cast list)."),
         dry_run: bool = Input(
             default=False,
             description="Only check the inputs (stages 1-5) and return plan.json; no model calls, no cost."),
     ) -> Path:
         key = openrouter_api_key.get_secret_value() if openrouter_api_key is not None else ""
         out = run_prediction(video_url, asr_url, tempfile.mkdtemp(prefix="dscribe-"), languages, density, voice,
-                             key, model, dry_run, custom_model=custom_model, thinking=thinking)
+                             key, model, dry_run, custom_model=custom_model, thinking=thinking, names=names)
         return Path(out)

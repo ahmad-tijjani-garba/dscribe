@@ -3,8 +3,10 @@
 - JSON replies constrained by a JSON schema (`response_format`), images sent as data URLs.
 - Thinking turned off (Qwen3.8 thinks by default): `reasoning.enabled = false` on OpenRouter,
   `chat_template_kwargs.enable_thinking = false` on vLLM/SGLang.
-- OpenRouter only: `provider.data_collection = "deny"` (providers that do not store or train on the data),
-  `provider.sort = "throughput"`, and usage accounting so each reply reports its cost.
+- OpenRouter only: `provider.data_collection = "deny"` (providers that do not store or train on the data), the
+  preferred providers first (`provider.order`, falling back to any other) or else `provider.sort = "throughput"`,
+  and usage accounting so each reply reports its cost.
+- Thread-safe: the writer sends several calls at once.
 - Retries with back-off on 408/429/5xx and network errors; a rejected key fails at once; a reply that is not valid
   JSON is asked for again once.
 - A hard time limit per try (`timeout`), counted on the wall clock: bytes that only keep the connection alive do not
@@ -76,6 +78,7 @@ class LLMConfig:
     presence_penalty: float = 0.0
     extra: tuple = ()          # extra request-body fields as (key, value) pairs, e.g. (("reasoning_effort", "none"),)
     thinking: str = "off"      # off | low | on: some models (e.g. Gemini 3.8 Flash) refuse to run with thinking off
+    providers: tuple = ()      # OpenRouter provider slugs to try first, e.g. ("parasail",); () = fastest by throughput
 
     def __repr__(self) -> str:  # never show the key
         return f"LLMConfig(endpoint={self.endpoint!r}, model={self.model!r})"
@@ -123,7 +126,8 @@ class LLMClient:
             # OpenRouter's own switch for thinking; providers that ignore the JSON schema are covered by the
             # JSON check and repair round below, so we do not restrict routing to providers with every parameter
             b["reasoning"] = REASONING[thinking]
-            b["provider"] = {"data_collection": "deny", "sort": "throughput"}
+            b["provider"] = ({"data_collection": "deny", "order": list(c.providers), "allow_fallbacks": True}
+                             if c.providers else {"data_collection": "deny", "sort": "throughput"})
             b["usage"] = {"include": True}
         else:
             b["chat_template_kwargs"] = {"enable_thinking": thinking != "off"}     # vLLM / SGLang
