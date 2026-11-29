@@ -24,12 +24,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DSCRIBE_DATA_DIR=/data \
     DSCRIBE_WORK_DIR=/tmp/dscribe-jobs
 
+# libxcb1, libgl1, libsm6, libxext6, libxrender1: OpenCV's shared libraries need them when a package pulls the full
+# opencv-python build next to the headless one (first Linux build, 2026-11-29: "libxcb.so.1: cannot open")
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libglib2.0-0 curl ca-certificates \
+ && apt-get install -y --no-install-recommends libglib2.0-0 libxcb1 libgl1 libsm6 libxext6 libxrender1 \
+      curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 COPY docker/requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt \
+ && pip list 2>/dev/null | grep -i -E "opencv|scenedetect|onnxruntime|fastapi" \
+ && python -c "import cv2, scenedetect, onnxruntime, fastapi; print('imports ok, OpenCV', cv2.__version__)"
 
 # the four voices and their shared config, at build time: a job never waits for a download
 RUN mkdir -p /opt/vachana/voices && cd /opt/vachana/voices \
