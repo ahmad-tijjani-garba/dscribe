@@ -1,0 +1,13 @@
+# DScribe container (Dockerfile). The service's versions are those of the Replicate build (cog.yaml), tested on LANTA.
+numpy==2.2.6
+opencv-python-headless==5.0.0.93
+scenedetect==0.7.3
+httpx==0.28.1
+pydantic==2.14.3
+onnxruntime==1.23.2
+vachanatts==0.0.7
+pythainlp==5.4.0
+ssg==0.0.8
+# HTTP API (api.py)
+fastapi==0.115.6
+uvicorn==0.32.1

@@ -1,0 +1,17 @@
+# Example: DScribe next to the rest of a pipeline (VAD/ASR before it, TTS after it). Authors: CODIA-Lab-KMUTT.
+#   OPENROUTER_API_KEY=... docker compose up -d        then   curl http://localhost:8000/health
+# Put videos and transcripts in ./media (seen as /data inside), or send signed links instead. See docs/DOCKER.md.
+services:
+  dscribe:
+    build: .
+    image: dscribe:latest
+    ports:
+      - "8000:8000"
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY}
+      DSCRIBE_API_TOKEN: ${DSCRIBE_API_TOKEN:-}          # optional: callers then send "Authorization: Bearer <token>"
+      DSCRIBE_WORKERS: "1"
+    volumes:
+      - ./media:/data:ro
+    cpus: "4"                                            # the voice uses the CPUs it is given
+    restart: unless-stopped

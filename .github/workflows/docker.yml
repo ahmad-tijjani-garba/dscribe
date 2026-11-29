@@ -1,0 +1,119 @@
+name: Docker image
+
+# Builds the DScribe container on a Linux machine, runs the whole test suite inside it, and starts it once to check
+# the HTTP API (health + a dry-run job, which needs no model key and costs nothing). Authors: CODIA-Lab-KMUTT.
+# Run: Actions tab -> "Docker image" -> Run workflow.
+# With "handover files" (default yes), the run's page then offers one download, kept 7 days, with both ways to install
+# (docs/INSTALL.md): dscribe-image-<version>.tar.gz (the built image, for `docker load`), dscribe-source-<version>.tar.gz
+# (the code, for `docker build`), INSTALL.md and SHA256SUMS.
+# Optionally publishes the image to GitHub's container registry (private; counts against the account's storage).
+
+on:
+  workflow_dispatch:
+    inputs:
+      handover:
+        description: "Make the handover files (image file + source package)"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+      publish:
+        description: "Publish the image to ghcr.io (no = build and test only)"
+        type: choice
+        options: ["no", "ghcr"]
+        default: "no"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Version
+        run: |
+          VERSION="$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version $VERSION"
+
+      - name: Build
+        run: |
+          docker build --build-arg VERSION="$VERSION" --build-arg REVISION="$(git rev-parse HEAD)" \
+            -t dscribe:ci -t "dscribe:$VERSION" -t dscribe:latest .
+
+      - name: Tests inside the image
+        run: |
+          docker run --rm --user root -v "$PWD:/repo" -w /repo dscribe:ci \
+            sh -c "pip install -q pytest==8.3.4 && python -m pytest -q -p no:cacheprovider -rs tests"
+
+      - name: Start the container and check the API
+        run: |
+          mkdir -p media && chmod 777 media
+          # a 12 s test video (four colour shots) and a transcript with one line of speech
+          docker run --rm -v "$PWD/media:/data" dscribe:ci python -c "
+          import cv2, json, numpy as np
+          w = cv2.VideoWriter('/data/clip.mp4', cv2.VideoWriter_fourcc(*'mp4v'), 10, (160, 90))
+          for c in [(0, 0, 200), (0, 60, 0), (220, 220, 220), (0, 0, 40)]:
+              [w.write(np.full((90, 160, 3), c, dtype=np.uint8)) for _ in range(30)]
+          w.release()
+          json.dump({'schema': 'dscribe.asr/v1', 'video_id': 'ci', 'language': 'th', 'duration': 12.0,
+                     'segments': [{'id': 1, 'start': 4.0, 'end': 5.5, 'text': 'สวัสดีค่ะ'}]},
+                    open('/data/clip.asr.json', 'w', encoding='utf-8'), ensure_ascii=False)
+          "
+          docker run -d --name dscribe -p 8000:8000 -v "$PWD/media:/data:ro" dscribe:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done; echo
+          curl -fs http://localhost:8000/health | python3 -c "import json,sys; h=json.load(sys.stdin); print(h); assert h['status']=='ok' and len(h['voices'])==4"
+          ID=$(curl -fs -X POST http://localhost:8000/v1/jobs -H 'Content-Type: application/json' \
+                 -d '{"video_url": "clip.mp4", "asr_url": "clip.asr.json", "dry_run": true}' \
+               | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          for i in $(seq 1 60); do
+            S=$(curl -fs http://localhost:8000/v1/jobs/$ID | python3 -c "import json,sys; print(json.load(sys.stdin)['status'])")
+            [ "$S" = done ] || [ "$S" = failed ] && break; sleep 2
+          done
+          echo "job $ID: $S"
+          curl -fs http://localhost:8000/v1/jobs/$ID/result | python3 -c "import json,sys; p=json.load(sys.stdin); print(len(p['slots']), 'slots'); assert p['slots']"
+          docker logs dscribe | tail -20
+          docker rm -f dscribe
+
+      - name: Image size
+        run: docker image ls dscribe
+
+      - name: Handover files (image file + source package)
+        if: ${{ inputs.handover == 'yes' }}
+        run: |
+          mkdir -p handover
+          docker save "dscribe:$VERSION" dscribe:latest | gzip -6 > "handover/dscribe-image-$VERSION.tar.gz"
+          git archive --format=tar.gz -o "handover/dscribe-source-$VERSION.tar.gz" HEAD
+          cp docs/INSTALL.md handover/INSTALL.md
+          (cd handover && sha256sum dscribe-*.tar.gz > SHA256SUMS && cat SHA256SUMS)
+          ls -la handover
+          # check the image file loads back
+          docker image rm "dscribe:$VERSION" dscribe:latest dscribe:ci >/dev/null
+          docker image ls dscribe
+          docker load -i "handover/dscribe-image-$VERSION.tar.gz"
+          docker run --rm "dscribe:$VERSION" python -c "import dscribe_ad.api; print('image file ok')"
+          docker tag "dscribe:$VERSION" dscribe:ci
+
+      - name: Upload the handover files
+        if: ${{ inputs.handover == 'yes' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dscribe-handover-${{ env.VERSION }}
+          path: handover/
+          retention-days: 7
+          compression-level: 0
+
+      - name: Publish to ghcr.io
+        if: ${{ inputs.publish == 'ghcr' }}
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE="ghcr.io/$(echo "${{ github.repository }}" | tr 'A-Z' 'a-z')"
+          echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag dscribe:ci "$IMAGE:$VERSION" && docker tag dscribe:ci "$IMAGE:latest"
+          docker push "$IMAGE:$VERSION" && docker push "$IMAGE:latest"
+          echo "published $IMAGE:$VERSION and :latest"

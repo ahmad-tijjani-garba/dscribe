@@ -5,12 +5,16 @@
     dscribe-ad run --video in.mp4 --asr asr.json -o out/       the whole service: ad.json (dscribe.ad/v2)
     dscribe-ad validate asr.json                              check a transcript against dscribe.asr/v1
     dscribe-ad validate --ad ad.json [--asr asr.json]          check an AD result (and that it never overlaps speech)
+
+The key may also be in OPENROUTER_API_KEY (the container's name). Other options come from the environment as AD_*
+settings, e.g. AD_NAMES, AD_DENSITY, AD_VOICE, AD_VLM_MODEL (config.Settings).
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -109,6 +113,8 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--ad", help="dscribe.ad/v2 JSON")
     v.set_defaults(fn=_validate)
     a = ap.parse_args(argv)
+    if not os.environ.get("AD_LLM_API_KEY") and os.environ.get("OPENROUTER_API_KEY"):
+        os.environ["AD_LLM_API_KEY"] = os.environ["OPENROUTER_API_KEY"]     # the container's name for the key
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     return a.fn(a)
 
