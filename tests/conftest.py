@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,20 @@ CONTRACTS = ROOT / "docs" / "contracts"
 @pytest.fixture
 def contracts_dir() -> Path:
     return CONTRACTS
+
+
+@pytest.fixture(autouse=True)
+def _restore_dscribe_logging():
+    """Undo setup_logging after each test. The container's API sets it up when it starts (logs to stdout, not passed
+    on to the root logger), and later tests that read log lines with caplog would then see nothing (first Docker
+    build, 2026-11-29: 4 failures after the API tests)."""
+    lg = logging.getLogger("dscribe_ad")
+    noisy = {n: logging.getLogger(n).level for n in ("httpx", "httpcore", "pyscenedetect", "urllib3")}
+    saved = (lg.handlers[:], lg.level, lg.propagate)
+    yield
+    lg.handlers[:], lg.level, lg.propagate = saved
+    for n, level in noisy.items():
+        logging.getLogger(n).setLevel(level)
 
 
 def make_video(path: Path, colours: list[tuple[int, int, int]], seconds_each: float, fps: int = 10,
