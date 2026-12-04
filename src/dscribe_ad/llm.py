@@ -35,7 +35,8 @@ REASONING = {"off": {"enabled": False}, "low": {"effort": "low"}, "on": {"enable
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
-ImageInput = Union[Path, bytes]
+ImageInput = Union[Path, bytes, tuple]   # a path or bytes, or (label, path or bytes): the label goes right before
+                                         # the image, so the model can tell which image is which
 log = logging.getLogger("dscribe_ad.llm")
 
 
@@ -229,7 +230,11 @@ class LLMClient:
                   schema: Optional[dict] = None, name: str = "reply") -> tuple[dict, Usage]:
         """Ask once (plus one repair round if the reply is not valid JSON); returns the parsed object and usage."""
         content: list[dict] = [{"type": "text", "text": text}]
-        content += [{"type": "image_url", "image_url": {"url": data_url(im)}} for im in images or []]
+        for im in images or []:
+            if isinstance(im, tuple):
+                label, im = im
+                content.append({"type": "text", "text": label})
+            content.append({"type": "image_url", "image_url": {"url": data_url(im)}})
         messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
         usage = Usage()
         for repair in (False, True):

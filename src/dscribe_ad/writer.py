@@ -38,9 +38,9 @@ WRITER_SYSTEM = """You are a professional audio describer writing audio descript
 low-vision viewers. The main language is Thai; you also give the same content in English.
 
 You receive a TIMELINE of DIALOGUE lines (what the audience hears) and SLOTS (pauses in the dialogue where \
-narration can go). Each slot refers to one attached image ("image N", counting the attached images from 1 in \
-order): a grid of frames from the slot's window, numbered in time order left to right, then top to bottom. A \
-slot's window may begin a few seconds before the pause, under the dialogue.
+narration can go). Each slot refers to one attached image ("image N"): a grid of frames from the slot's window, numbered in time \
+order left to right, then top to bottom. Every image comes right after its label "image N = SLOT <id>", so you \
+never need to count images. A slot's window may begin a few seconds before the pause, under the dialogue.
 
 For EVERY slot listed, return one entry:
 - importance: 3 = the story cannot be followed without it (new place or time, a character enters or leaves, a \
@@ -52,7 +52,9 @@ as professional describers do in a long pause: who, what they do and how (two or
 details, in one or two sentences), never padding or guessing. A shorter slot gets a short phrase.
 
 Rules:
-1. Describe only what the image shows. Never invent, never anticipate events after the pause. If unsure, be general.
+1. Describe only what the image shows. Never invent, never anticipate events after the pause. If unsure, be general. \
+Each slot's entry describes its own image (the one labelled with its slot id), never a neighbouring slot's: \
+neighbouring slots often look alike, so check the label.
 2. Do not repeat what the dialogue already makes clear or what an earlier line said; describe what changed.
 3. Present tense, third person, short and concrete, active verbs, most important information first. Describe the \
 action, not the picture: never "we see", "the image", "frame", "camera", "grid". People never look or smile \
@@ -233,7 +235,10 @@ def write(slots: list[Slot], grids: dict[str, Path], transcript: Transcript, s: 
             images = {sl.id: k for k, sl in enumerate(with_img, 1)}
             prompt = batch_prompt(batch, images, transcript, s, res.characters, previous[-4:], scene_starts, known,
                                   sorted(names.rejected))
-            jobs.append((prompt, [grids[sl.id] for sl in with_img]))
+            # each grid right after its label (2026-12-04: with 15 unlabelled grids in a row, lines sometimes
+            # described a neighbouring slot's picture, in long pauses where the slots look alike)
+            jobs.append((prompt, [(f"image {images[sl.id]} = SLOT {sl.id} (pause {sl.start:.1f}-{sl.end:.1f} s)",
+                                   grids[sl.id]) for sl in with_img]))
 
         def ask(job):
             try:

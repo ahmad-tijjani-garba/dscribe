@@ -17,6 +17,18 @@ def _client(cfg, fake):
     return LLMClient(cfg, fake.client(), sleep=lambda s: None)
 
 
+def test_labelled_images_come_right_after_their_label(tmp_path):
+    a, b = tmp_path / "a.jpg", tmp_path / "b.jpg"
+    a.write_bytes(b"\xff\xd8a")
+    b.write_bytes(b"\xff\xd8b")
+    fake = FakeLLM([completion({"ok": True})])
+    _client(OR, fake).chat_json("sys", "hello", [("image 1 = SLOT s0001", a), ("image 2 = SLOT s0002", b)], SCHEMA)
+    content = fake.requests[0]["messages"][1]["content"]
+    assert [c["type"] for c in content] == ["text", "text", "image_url", "text", "image_url"]
+    assert content[0]["text"] == "hello" and content[1]["text"] == "image 1 = SLOT s0001"
+    assert content[3]["text"] == "image 2 = SLOT s0002"
+
+
 def test_openrouter_request_shape(tmp_path):
     img = tmp_path / "g.jpg"
     img.write_bytes(b"\xff\xd8fakejpeg")

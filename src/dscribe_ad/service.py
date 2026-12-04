@@ -211,7 +211,9 @@ RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-11-29"     # 11-26b: foreign words t
                                                         # 11-28d: same checks (prompt change only);
                                                         # 11-28e: more plot words filtered from notes;
                                                         # 11-29: same checks; run 3's naming restored
-PROMPT_VERSION = "2026-11-29"                          # 11-28: actors vs characters, target length in slots of 3 s+;
+PROMPT_VERSION = "2026-12-04"                          # 12-04: each grid labelled with its slot, right before it
+                                                        # (lines described a neighbouring slot's picture);
+                                                        # 11-28: actors vs characters, target length in slots of 3 s+;
                                                         # 11-28b: known names from the cast pass, no "new scene";
                                                         # 11-28c: cast notes without plot, given names preferred;
                                                         # 11-28d: names heard nearby, first-heard times, a name

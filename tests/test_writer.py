@@ -57,6 +57,24 @@ def test_batches_and_images(tmp_path):
     assert res.usage.calls == 2 and fake.requests[0]["response_format"]["json_schema"]["schema"] == REPLY_SCHEMA
 
 
+def test_each_grid_comes_right_after_its_slot_label(tmp_path):
+    slots = _slots(3)
+    fake = FakeLLM([_answer_all])
+    _write(fake, slots, _grids(tmp_path, slots))
+    content = fake.requests[0]["messages"][1]["content"]
+    labels = [c["text"] for c in content[1:] if c["type"] == "text"]
+    assert labels == ["image 1 = SLOT s0001 (pause 10.0-13.0 s)", "image 2 = SLOT s0002 (pause 15.0-18.0 s)",
+                      "image 3 = SLOT s0003 (pause 20.0-23.0 s)"]
+    kinds = [c["type"] for c in content[1:]]
+    assert kinds == ["text", "image_url"] * 3                     # label, then its image
+    assert "image 2" in content[0]["text"]                       # the timeline still names the image
+
+
+def test_system_prompt_says_describe_your_own_image():
+    p = system_prompt(S)
+    assert "image N = SLOT <id>" in p and "never a neighbouring slot's" in p
+
+
 def test_context_carries_into_the_next_batch(tmp_path):
     slots = _slots(16)
     fake = FakeLLM([_answer_all])
