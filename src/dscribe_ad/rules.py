@@ -83,6 +83,13 @@ _FILMIC = ("มุมกล้อง", "แพนกล้อง", "กล้อ
 # screen transitions: "จอเบลอ", "จอค่อยๆ เบลอ", "หน้าจอค่อย ๆ พร่า" (pilot 2026-11-28); a blurred object or eyes
 # ("สายตาพร่าเบลอ") are allowed
 _SCREEN_BLUR = re.compile(r"จอ\s*(?:ค่อย\s*ๆ\s*)?(?:เบลอ|พร่า)")
+# facing the camera, any wording (ข.ขยับ, 2026-12-04: "หันหน้ามาทางกล้อง" got through the word list above);
+# a camera or lens that is part of the story stays allowed
+_FACING_CAMERA = re.compile(r"(?:ทาง|หา|ที่|ตรง|ใส่|ต่อ|ไปยัง)\s*กล้อง"
+                            r"(?!ถ่าย|โทรทรรศน์|จุลทรรศน์|ส่องทางไกล|วงจรปิด|วิดีโอ|ฟิล์ม|ดิจิทัล|มือถือ)")
+# a close-up label at the start of a line, also what is left when a fix removes "ภาพ" from "ภาพใกล้"
+# (ข.ขยับ, 2026-12-04: "ใกล้ โค้ชเป้งยังคงท่าเดิม ..."); "ใกล้ประตู" and "ใกล้ๆ ประตู" (near the door) are not labels
+_CLOSE_UP_LABEL = re.compile(r"^\s*(?:ภาพ|มุม)?\s*(?:ระยะ)?\s*ใกล้\s+(?=\S)")
 # ordinary English words spelt out in Thai letters as separate words (NBTC 3.9 asks for a translation); joined
 # brand names such as เดอะมอลล์ are not separate words, so they are not caught
 _SPELT_ENGLISH = {"เดอะ", "วิธ", "ออฟ", "แอนด์", "ฟรอม", "เพรสเซนต์", "เพรสเซนตส์", "เพรสเซ้นท์", "พรีเซนต์",
@@ -104,6 +111,9 @@ def style_problems(text: str) -> list[str]:
         probe = probe.replace(ok, " ")
     out = [msg for word, msg in _BANNED_WORDS.items() if word in probe]
     film = [w for w in _FILMIC if w in text] + [m.group(0) for m in _SCREEN_BLUR.finditer(text)]
+    film += [m.group(0) for m in _FACING_CAMERA.finditer(text)]
+    film += [m.group(0).strip() for m in _CLOSE_UP_LABEL.finditer(text)]
+    film = list(dict.fromkeys(film))
     if film:
         out.append(f"filmmaking term {', '.join(film)} (NBTC 6.3, 3.10: describe what happens instead)")
     compass = [w for w in _COMPASS if w in text]

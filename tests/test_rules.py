@@ -40,6 +40,13 @@ def test_example_lines_follow_the_standard(contracts_dir):
     ("ฉากเปิดเรื่อง โลโก้สถานีโทรทัศน์", "ฉากเปิดเรื่อง"),
     ("อับดุลนั่งหันหลัง มุมใกล้", "filmmaking term"),
     ("ป้ายเขียนว่า โรงเรียนกลั่นสุข และ แคลนซุก สคูล", "English word spelt"),
+    # ข.ขยับ (2026-12-04): facing the camera in other words, and a close-up label left at the start
+    ("โค้ชเป้งหันหน้ามาทางกล้อง ยิ้ม", "filmmaking term"),
+    ("เด็กหญิงหันมาหากล้องแล้วโบกมือ", "filmmaking term"),
+    ("ชายยิ้มใส่กล้อง", "filmmaking term"),
+    ("ใกล้ โค้ชเป้งยังคงท่าเดิม มือซ้ายจับท้ายทอย", "filmmaking term"),
+    ("ระยะใกล้ มือจับไข่สีขาว", "filmmaking term"),
+    ("ภาพใกล้ ใบหน้าเด็กชาย", "filmmaking term"),
 ])
 def test_each_rule_is_caught_and_named(text, key):
     problems = style_problems(text)
@@ -62,6 +69,11 @@ def test_each_rule_is_caught_and_named(text, key):
     "มุกติดกล้องบนรถบังคับ",               # a camera in the story
     "สุนัขยืนอยู่ในระยะใกล้ประตู",            # nearby, not a close-up
     "ฉากหลังเป็นภูเขา",                   # a background, not a scene label
+    "ใกล้ประตูมีรองเท้าวางอยู่",              # near the door, not a close-up label
+    "ใกล้ๆ ประตูมีรองเท้าวางอยู่",            # near the door
+    "ชายถือกล้องถ่ายรูปไว้ที่หน้าอก",          # a camera in the story
+    "เด็กชายมองผ่านกล้องโทรทรรศน์",          # a telescope
+    "ชี้ไปที่กล้องวงจรปิดบนเสา",              # CCTV in the story
 ])
 def test_allowed_wording_is_not_flagged(text):
     assert style_problems(text) == []
