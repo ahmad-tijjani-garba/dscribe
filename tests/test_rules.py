@@ -79,6 +79,13 @@ def test_allowed_wording_is_not_flagged(text):
     assert style_problems(text) == []
 
 
+def test_leaks_are_only_talk_about_the_video():
+    from dscribe_ad.rules import leaks
+    assert leaks("หน้าจอเบลอแล้วเปลี่ยนเป็นตลาด") and leaks("ฉากใหม่ ในโรงยิม")
+    assert leaks("เธอกำลังเดินไปที่ตู้") == []                     # a minor style problem, not a leak
+    assert leaks("ครูยืนหน้าห้อง") == []
+
+
 def test_english_flags():
     assert {"we see", "camera"} <= set(english_flags("We see a man. The camera moves left."))
     assert english_flags("A woman walks in.") == []

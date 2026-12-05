@@ -156,6 +156,30 @@ def test_nbtc_style_problem_that_stays_is_kept_and_counted(tmp_path):
     assert len(fake.requests) == 1 + S.thai_retries
 
 
+def test_video_talk_that_stays_is_trimmed_to_the_clean_wording(tmp_path):
+    slots = _slots(1)
+    blur = "หน้าจอเบลอแล้วเปลี่ยนเป็นห้องเรียน"
+    first = {"lines": [_line("s0001", th=blur, th_s="ครูยืนหน้าห้อง", en="Blur to a classroom.", en_s="A teacher.")],
+             "characters": []}
+    fix_same = {"lines": [{"slot_id": "s0001", "th_full": blur, "th_short": "ครูยืนหน้าห้อง"}]}
+    fake = FakeLLM([completion(first), completion(fix_same)])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    c = res.candidates["s0001"]
+    assert c.th == ["ครูยืนหน้าห้อง"] and c.en == ["A teacher."]          # the blur wording is never read
+    assert res.nbtc["trimmed"] == 1 and res.nbtc["flagged"] == 0 and res.skipped == {}
+
+
+def test_video_talk_in_every_wording_drops_the_line(tmp_path):
+    slots = _slots(1)
+    bad = {"lines": [_line("s0001", th="หน้าจอเบลอแล้วเปลี่ยนเป็นตลาด", th_s="ซูมเข้าไปที่ตลาด")], "characters": []}
+    fix_same = {"lines": [{"slot_id": "s0001", "th_full": "หน้าจอเบลอแล้วเปลี่ยนเป็นตลาด",
+                           "th_short": "ซูมเข้าไปที่ตลาด"}]}
+    fake = FakeLLM([completion(bad), completion(fix_same)])
+    res = _write(fake, slots, _grids(tmp_path, slots))
+    assert "s0001" not in res.candidates and res.skipped == {"s0001": "thai_check_failed"}
+    assert res.nbtc["dropped"] == 1 and res.nbtc["flagged"] == 0
+
+
 def test_new_scene_is_marked(tmp_path):
     slots = [Slot("s0001", 10.0, 13.0, (9.0, 13.0), (None, None), 0), Slot("s0002", 20.0, 23.0, (20.0, 23.0), (None, None), 1)]
     fake = FakeLLM([_answer_all])

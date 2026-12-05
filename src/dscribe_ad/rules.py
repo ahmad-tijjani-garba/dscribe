@@ -132,6 +132,16 @@ def style_problems(text: str) -> list[str]:
     return out
 
 
+# problems that make a line talk about the video instead of the story: such a wording is never read out
+# (2026-12-05: "หน้าจอเบลอแล้วเปลี่ยนเป็น..." and "...หน้าจอเบลอเป็นโลโก้รายการ" were kept after the fix rounds)
+LEAK_RULES = frozenset({"filmmaking term", "ฉากใหม่", "ฉากเปลี่ยน", "ฉากเปิดเรื่อง"})
+
+
+def leaks(text: str) -> list[str]:
+    """The style problems of a Thai wording that talk about the video (see LEAK_RULES)."""
+    return [p for p in style_problems(text) if rule_name(p) in LEAK_RULES]
+
+
 def rule_name(message: str) -> str:
     """Short key for counting flags: the quoted word or the kind of problem."""
     m = re.match(r'uses "([^"]+)"', message)

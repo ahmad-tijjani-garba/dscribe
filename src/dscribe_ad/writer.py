@@ -22,7 +22,7 @@ from .config import Settings
 from .contracts import Transcript
 from .llm import LLMClient, LLMError, Usage
 from .pauses import Slot
-from .rules import NBTC_RULES, english_flags, rule_name, style_problems
+from .rules import NBTC_RULES, english_flags, leaks, rule_name, style_problems
 from .thai import clean_thai, script_problem
 
 log = logging.getLogger("dscribe_ad.writer")
@@ -129,8 +129,10 @@ class WriteResult:
     characters: list[str] = field(default_factory=list)
     names: dict = field(default_factory=lambda: {"known": [], "rejected": {}})    # cast pass / name check
     # NBTC style checks (rules.style_problems): lines checked, clean at once, fixed by a retry, kept with flags
-    nbtc: dict = field(default_factory=lambda: {"checked": 0, "clean": 0, "fixed": 0, "flagged": 0, "flags": {},
-                                                "english_flags": {}})
+    # trimmed: a wording that still talked about the video was removed and the clean one kept; dropped: no clean
+    # wording was left, so the line is not read
+    nbtc: dict = field(default_factory=lambda: {"checked": 0, "clean": 0, "fixed": 0, "flagged": 0, "trimmed": 0,
+                                                "dropped": 0, "flags": {}, "english_flags": {}})
 
 
 def line_problems(th: list[str], names: Optional[NameCheck] = None) -> tuple[list[str], list[str]]:
@@ -329,7 +331,8 @@ def _accept(sid: str, c: Candidate, had_hard: set[str], res: WriteResult) -> Non
 def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, llm: LLMClient, s: Settings,
               names: Optional[NameCheck] = None) -> None:
     """Send lines with problems back (text only) up to thai_retries times. Afterwards a line that still has a script
-    problem is dropped; one with only NBTC style problems is kept and its flags counted."""
+    problem is dropped; a wording that still talks about the video (filmmaking term, scene label) is removed, and
+    the line is dropped if no clean wording is left; other NBTC style problems are kept and their flags counted."""
     for _ in range(s.thai_retries):
         if not todo:
             break
@@ -361,6 +364,20 @@ def _fix_thai(todo: dict[str, Candidate], had_hard: set[str], res: WriteResult, 
             res.skipped[sid] = "thai_check_failed"
             res.thai_check["failed"] += 1
             continue
+        keep = [k for k, t in enumerate(c.th) if not leaks(t)]
+        if len(keep) < len(c.th):
+            if not keep:
+                res.skipped[sid] = "thai_check_failed"         # a failed check; the output contract keeps its reasons
+                res.nbtc["dropped"] += 1
+                continue
+            if len(c.en) == len(c.th):                     # keep the English wordings paired with the Thai ones
+                c.en = [c.en[k] for k in keep]
+            c.th = [c.th[k] for k in keep]
+            res.nbtc["trimmed"] += 1
+            hard, style = line_problems(c.th, names)
+            if not style:
+                _accept(sid, c, had_hard, res)
+                continue
         _accept(sid, c, had_hard, res)
         res.nbtc["flagged"] += 1
         for msg in style:

@@ -204,7 +204,9 @@ def known_names(p: Plan, s: Settings, llm: LLMClient) -> tuple[list[str], Usage,
 
 
 PRIORITY = {3: "high", 2: "medium", 1: "low"}
-RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-12-04"     # 12-04: facing the camera in any wording, a close-up
+RULES_VERSION = "avdesc-rules+wwh+nbtc-2026-12-05"     # 12-05: a wording still talking about the video after the
+                                                        # fix rounds is removed (line dropped if none is left);
+                                                        # 12-04: facing the camera in any wording, a close-up
                                                         # label left at the start of a line;
                                                         # 11-26b: foreign words translated, only names spelt (3.9);
                                                         # 11-28: low-angle and screen-blur words, fuller long pauses;
